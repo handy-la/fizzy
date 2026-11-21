@@ -120,13 +120,41 @@ Salida 1: 117 casos, 2 fallos, 0 errores.
 
 El mismo comando sobre el merge: salida 0, 117 casos, 708 aserciones.
 
-### Excepción RED
+### Excepción RED: `client_geo_logging_test.rb`
 
-`saas/test/**`: no ejecutable sin el repositorio privado
-`basecamp/rails-structured-logging` del bundle SaaS (Handy 1394, igual que en
-Handy 2119). Contrato aún comprobable: ninguno en esta caja; el módulo sólo
-se incluye desde `Fizzy::Saas::Engine`. Riesgo sin probar: ninguno propio del
-fork, que no corre en modo SaaS.
+**Impedimento.** `saas/test/**` no se puede ejecutar: el bundle SaaS necesita
+el repositorio privado `basecamp/rails-structured-logging` (Handy 1394, igual
+que en Handy 2119). Comprobado el 2026-11-20:
+`git ls-remote https://github.com/basecamp/rails-structured-logging` responde
+`Repository not found`. En la base el módulo no existe, así que tampoco hay
+un RED histórico posible (un `LoadError` no es RED).
+
+**Contrato aún comprobable.** El cálculo de `client.geo` no depende de la gema
+privada. Sólo dependen de ella `logger.struct` y la línea JSON del log.
+`handy-2730-geo-probe.rb`, junto a esta ficha, carga el módulo real en un
+controlador mínimo del bundle OSS. Reemplaza `logger` por un objeto que guarda
+lo que recibe `struct`. Después ejecuta los cinco casos de la prueba con los
+mismos encabezados y los mismos valores esperados. Pasa el resultado por
+`JSON.generate`/`JSON.parse`, como hace la línea de log.
+
+```
+SAAS=false BUNDLE_GEMFILE=Gemfile RAILS_ENV=test \
+  bin/rails runner docs/test-audits/handy-2730-geo-probe.rb saas/lib/fizzy/saas/client_geo_logging.rb
+```
+
+Mismo entorno de «Validación». Resultados:
+
+- **Módulo del merge:** salida 0, 5 casos, 0 fallos.
+- **Sensibilidad:** una copia del módulo sin el control de rango (`if latitude
+  && longitude`): salida 1, falla «leaves out overflow or out of range» con
+  `JSON::GeneratorError: Infinity not allowed in JSON`. Es el defecto que el
+  control de rango evita.
+
+**Riesgo sin probar.** El arnés no prueba el `include` en
+`ActionController::Base` desde el initializer del engine. Tampoco prueba que
+`geo` quede junto a `client.ip` en la misma línea de log, ni el formato real
+de `rails_structured_logging`. Esas tres cosas son SaaS y no corren en la caja
+de Handy, que usa `SAAS=false`.
 
 ## Pruebas retiradas
 
