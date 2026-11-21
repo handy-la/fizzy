@@ -184,7 +184,7 @@ class SaasStorageTlsTest < ActiveSupport::TestCase
         File.write(bundle, ca.to_pem)
         config = storage_config(ca_bundle: trusted ? bundle : nil).merge(
           "endpoint" => "https://127.0.0.1:#{listener.addr[1]}",
-          "retry_limit" => 0, "http_open_timeout" => 2, "http_read_timeout" => 2, "http_proxy" => nil)
+          "max_attempts" => 1, "http_open_timeout" => 2, "http_read_timeout" => 2, "http_proxy" => nil)
         service = ActiveStorage::Service.configure(:purestorage, { purestorage: config })
         WebMock.disable!
         yield service, requests
