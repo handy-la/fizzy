@@ -120,12 +120,28 @@ class Notifier::EventNotifierTest < ActiveSupport::TestCase
     assert_equal [ users(:jz) ], notifications.map(&:user)
   end
 
-  test "card triage events do not notify watchers when disabled for the destination column" do
-    boards(:writebook).access_for(users(:kevin)).watching!
-    event = events(:logo_published)
-    event.update!(action: "card_triaged", particulars: { particulars: { column: "Quiet", notify_on_entry: false } })
+  # Handy #2957: whether entering a column notifies is each watcher's own
+  # choice. Contract and RED evidence: docs/test-audits/handy-2957.md.
+  test "card triage events skip only the watchers who muted the destination column" do
+    board = boards(:writebook)
+    board.access_for(users(:kevin)).watching!
+    board.access_for(users(:jz)).watching!
+    columns(:writebook_in_progress).mute_entry_for(users(:kevin))
 
-    assert_empty Notifier.for(event).notify
+    event = events(:logo_published)
+    event.update!(action: "card_triaged", particulars: { particulars: { column: "In progress", column_id: columns(:writebook_in_progress).id } })
+
+    assert_equal [ users(:jz) ], Notifier.for(event).notify.map(&:user)
+  end
+
+  test "card triage events still notify a watcher who muted another column" do
+    boards(:writebook).access_for(users(:kevin)).watching!
+    columns(:writebook_in_progress).mute_entry_for(users(:kevin))
+
+    event = events(:logo_published)
+    event.update!(action: "card_triaged", particulars: { particulars: { column: "On Hold", column_id: columns(:writebook_on_hold).id } })
+
+    assert_includes Notifier.for(event).notify.map(&:user), users(:kevin)
   end
 
   test "legacy card triage events still notify watchers" do
@@ -134,6 +150,16 @@ class Notifier::EventNotifierTest < ActiveSupport::TestCase
     event.update!(action: "card_triaged", particulars: { particulars: { column: "In progress" } })
 
     assert_equal [ users(:kevin) ], Notifier.for(event).notify.map(&:user)
+  end
+
+  test "legacy card triage events apply the mutes of the column the card is in" do
+    boards(:writebook).access_for(users(:kevin)).watching!
+    columns(:writebook_triage).mute_entry_for(users(:kevin))
+
+    event = events(:logo_published)
+    event.update!(action: "card_triaged", particulars: { particulars: { column: "Triage" } })
+
+    assert_empty Notifier.for(event).notify
   end
 
   test "does not notify a watcher who lost board access after the card moved" do

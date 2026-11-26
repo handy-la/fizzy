@@ -72,6 +72,7 @@ Rails.application.routes.draw do
       resources :columns do
         scope module: :columns do
           resources :cards, only: :index
+          resource :entry_notification, only: :update
         end
       end
     end

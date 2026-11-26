@@ -50,6 +50,7 @@ class Account::DataTransfer::Manifest
         record_set_for(::Webhook, attributes: ::Webhook.column_names - %w[ created_via_id ], optional_attributes: %w[ creator_id ]),
         *record_sets_for(
           ::Access,
+          ::Column::Mute,
           ::Card,
           ::Comment,
           ::Step,

@@ -1,5 +1,5 @@
 class Column < ApplicationRecord
-  include Approval, Colored, Positioned
+  include Approval, Colored, Notifiable, Positioned
 
   belongs_to :account, default: -> { board.account }
   belongs_to :board, touch: true

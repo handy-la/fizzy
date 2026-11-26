@@ -627,3 +627,11 @@ Una tarjeta Not Now está abierta para `Card.open`, pero no es trabajo
 vigente: nunca es nodo del mapa. Si una relación la nombra, el extremo es un
 marcador `postponed` (producto y número, sin título). Una cerrada sí sigue
 como nodo de contexto. Evidencia: `docs/test-audits/handy-2412.md`.
+
+## Notificación al entrar a una etapa
+
+Es una preferencia de cada usuario: `Column::Mute` silencia una etapa para un
+usuario y `Column#entry_watchers` la aplica. No vuelvas a un valor por etapa:
+un usuario lo apagaba para todos (Handy #2957). El evento `card_triaged`
+guarda `column_id`; un evento anterior usa la etapa actual de la tarjeta.
+Evidencia: `docs/test-audits/handy-2957.md`.

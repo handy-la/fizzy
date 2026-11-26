@@ -1,5 +1,5 @@
 class Boards::ColumnsController < ApplicationController
-  wrap_parameters :column, include: %i[ name color notify_on_entry ]
+  wrap_parameters :column, include: %i[ name color ]
 
   include BoardScoped
 
@@ -48,6 +48,6 @@ class Boards::ColumnsController < ApplicationController
     end
 
     def column_params
-      params.expect(column: [ :name, :color, :notify_on_entry ])
+      params.expect(column: [ :name, :color ])
     end
 end

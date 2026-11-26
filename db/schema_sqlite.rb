@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_11_18_235000) do
+ActiveRecord::Schema[8.2].define(version: 2026_11_26_200000) do
   create_table "accesses", id: :uuid, force: :cascade do |t|
     t.datetime "accessed_at"
     t.uuid "account_id", null: false
@@ -351,6 +351,17 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_18_235000) do
     t.index ["user_id"], name: "index_closures_on_user_id"
   end
 
+  create_table "column_mutes", id: :uuid, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.uuid "column_id", null: false
+    t.uuid "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_column_mutes_on_account_id"
+    t.index ["column_id", "user_id"], name: "index_column_mutes_on_column_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_column_mutes_on_user_id"
+  end
+
   create_table "columns", id: :uuid, force: :cascade do |t|
     t.uuid "account_id", null: false
     t.uuid "board_id", null: false
@@ -359,7 +370,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_18_235000) do
     t.string "name", limit: 255, null: false
     t.integer "position", default: 0, null: false
     t.datetime "updated_at", null: false
-    t.boolean "notify_on_entry", default: true, null: false
     t.index ["account_id"], name: "index_columns_on_account_id"
     t.index ["board_id", "position"], name: "index_columns_on_board_id_and_position"
     t.index ["board_id"], name: "index_columns_on_board_id"

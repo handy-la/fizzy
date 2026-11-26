@@ -4,7 +4,8 @@ class Notifications::SettingsController < ApplicationController
   before_action :set_settings
 
   def show
-    @boards = Current.user.boards.alphabetically
+    @boards = Current.user.boards.alphabetically.includes(:columns)
+    @muted_column_ids = Current.user.column_mutes.pluck(:column_id).to_set
   end
 
   def update

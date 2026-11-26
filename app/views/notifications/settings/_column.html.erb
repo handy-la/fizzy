@@ -1,0 +1,12 @@
+<%= turbo_frame_tag column, :entry_notification do %>
+  <%= form_with url: board_column_entry_notification_path(column.board, column), method: :put, data: { controller: "form" } do |form| %>
+    <label class="flex align-center gap cursor-pointer txt-small">
+      <span class="switch txt-x-small flex-item-no-shrink">
+        <%= hidden_field_tag :notify, "0", id: nil %>
+        <%= check_box_tag :notify, "1", notify, class: "switch__input", id: dom_id(column, :entry_notification_switch), data: { action: "change->form#submit" } %>
+        <span class="switch__btn round"></span>
+      </span>
+      <span class="min-width overflow-ellipsis"><%= column.name %></span>
+    </label>
+  <% end %>
+<% end %>

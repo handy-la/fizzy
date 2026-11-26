@@ -45,15 +45,14 @@ class Card::TriageableTest < ActiveSupport::TestCase
     end
   end
 
-  test "triage event snapshots the destination column notification setting" do
+  test "triage event records the destination column" do
     card = cards(:buy_domain)
     column = columns(:writebook_in_progress)
-    column.update!(notify_on_entry: false)
 
     card.triage_into(column)
 
     event = card.events.where(action: "card_triaged").last
-    assert_equal false, event.particulars.dig("particulars", "notify_on_entry")
+    assert_equal column.id, event.particulars.dig("particulars", "column_id")
   end
 
   test "send a card back to triage" do

@@ -13,6 +13,16 @@ class Notifications::SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "show lists each board's columns with the user's own entry notification choice" do
+    columns(:writebook_in_progress).mute_entry_for(@user)
+    columns(:writebook_on_hold).mute_entry_for(users(:kevin))
+
+    get notifications_settings_path
+
+    assert_select "turbo-frame##{dom_id(columns(:writebook_in_progress), :entry_notification)} input[type=checkbox]:not([checked])"
+    assert_select "turbo-frame##{dom_id(columns(:writebook_on_hold), :entry_notification)} input[type=checkbox][checked]"
+  end
+
   test "show as JSON" do
     get notifications_settings_path, as: :json
     assert_response :success
