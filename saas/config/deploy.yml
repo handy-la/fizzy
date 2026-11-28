@@ -67,10 +67,10 @@ env:
     # because development runs the app and its cell as one user, where it must stay unset.
     HOTCELL_ROOT: /run/hotcell
     HOTCELL_GROUP: 10001
-    # The hosts a Client ID Metadata Document may be fetched from (Oauth::ClientMetadata).
-    # Configuration, not a credential, and inert on its own: nothing is fetched until
-    # OAUTH_CIMD_ENABLED is "true", which no destination sets.
-    OAUTH_CIMD_ALLOWED_HOSTS: "mcp.claude.ai claude.ai claude.com chatgpt.com"
+    # The hosts a Client ID Metadata Document may be fetched from (Oauth::ClientMetadata): Claude's,
+    # ChatGPT's, Perplexity's and Muse's. Configuration, not a credential, and inert on its own: nothing is
+    # fetched unless the destination also sets OAUTH_CIMD_ENABLED to "true".
+    OAUTH_CIMD_ALLOWED_HOSTS: "mcp.claude.ai claude.ai claude.com chatgpt.com www.perplexity.ai platform.muse.ai"
 
 proxy:
   ssl: true
@@ -156,10 +156,10 @@ accessories:
 # destination's file.
 <%- if %w[ production staging beta ].include?(ENV["KAMAL_DESTINATION"]) || ENV["KAMAL_DESTINATION"].to_s.match?(/\Abeta\d+\z/) -%>
   fizzy_mcp:
-    # The digest basecamp/fizzy-mcp-server's scripts/build-image.sh printed for v0.2.7, built from the
+    # The digest basecamp/fizzy-mcp-server's scripts/build-image.sh printed for v0.2.9, built from the
     # cosign-verified release archives. Hosts boot exactly this content or nothing; bump it only to
     # another digest that script prints.
-    image: registry.37signals.com/basecamp/fizzy-mcp-server:v0.2.7@sha256:5da317b38048aa84bc63c95921071fca0788582ad2cf29b9c3f366f115fbe913
+    image: registry.37signals.com/basecamp/fizzy-mcp-server:v0.2.9@sha256:8a7831f3dd1e2dfdda65f6c3b8f45871903f3e068abbcd88bbbe3a98cc9f97ed
     proxy:
       app_port: 8080
       # A request runs at most 45s (hosted.RequestBudget); the server's write timeout is 60s.

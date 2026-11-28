@@ -1,6 +1,4 @@
 class Oauth::AuthorizationsController < Oauth::BaseController
-  FORM_ACTION_ORIGIN = %r{\Ahttps?://[a-z0-9.-]+(:\d+)?\z}i
-  FORM_ACTION_SCHEME = /\A[a-z][a-z0-9+.-]*\z/i
   STATE_MAXIMUM_LENGTH = 2048
   # An S256 challenge is the unpadded base64url SHA-256 of the verifier: 43 characters (RFC 7636 §4.2).
   S256_CODE_CHALLENGE = /\A[A-Za-z0-9_-]{43}\z/
@@ -8,16 +6,19 @@ class Oauth::AuthorizationsController < Oauth::BaseController
   # Read to find the client and the redirect target, so refused before either.
   LOOKUP_PARAMETERS = %w[ client_id redirect_uri ]
   UNKNOWN_CLIENT_MESSAGE = "Fizzy doesn't recognize this app. It may have been removed since you started. Start again from the app."
+  GRANT_CAP_MESSAGE = "You've connected as many apps from developers Fizzy doesn't know as it allows. Disconnect one in Connected apps to connect another."
 
   # The sign-in pages' layout: the Fizzy logo heads every page, with no account
   # menu, since authorizing happens outside any one account.
   layout "public"
 
-  # Browsers apply form-action to every hop of a form submission, redirects
-  # included, so the app-wide form-action 'self' would block the consent POST's
-  # redirect to the client. Allow just this request's validated redirect target.
+  # No form-action here. Browsers apply it to every hop of a form submission,
+  # redirects included, and the consent POST redirects to the client, whose
+  # redirect target may itself redirect anywhere: OpenAI's connector redirect
+  # on chatgpt.com sends a plugin dashboard's connect on to platform.openai.com.
+  # No list of origins can name every legitimate client's next hop.
   content_security_policy if: -> { request.content_security_policy } do |policy|
-    policy.form_action :self, -> { validated_redirect_form_action_source }
+    policy.form_action nil
   end
 
   # Gated ahead of sign-in so a dark server never asks anyone to sign in for
@@ -170,7 +171,7 @@ class Oauth::AuthorizationsController < Oauth::BaseController
       row = nil unless row&.metadata_document?
 
       if (row.nil? || !row.allows_redirect?(params[:redirect_uri])) && Oauth::Availability.metadata_documents_enabled?(params[:client_id])
-        Oauth::ClientMetadata::Resolver.resolve_for_read(params[:client_id], requester: Current.identity).client || row
+        Oauth::ClientMetadata::Resolver.resolve_for_read(params[:client_id], requester: Current.identity, consenting: false).client || row
       else
         row
       end
@@ -178,11 +179,14 @@ class Oauth::AuthorizationsController < Oauth::BaseController
 
     # The draft's answer to a document that can't be fetched or doesn't validate:
     # refuse, rather than authorize against a document we can't see. Server
-    # pressure is a 503 to retry; anything else reads like an unknown client.
+    # pressure is a 503 to retry; a person at the open tier's grant cap is told
+    # what to do about it; anything else reads like an unknown client.
     def refuse_metadata_document(resolution)
       case resolution.outcome
       when :fetch_failed, :invalid_document, :throttled
         oauth_error "invalid_client_metadata", resolution.error_description
+      when :grant_cap
+        render_error "access_denied", resolution.error_description, message: GRANT_CAP_MESSAGE, status: :forbidden
       when :overloaded
         response.headers["Retry-After"] = "5"
         oauth_error "temporarily_unavailable", resolution.error_description, status: :service_unavailable
@@ -345,25 +349,6 @@ class Oauth::AuthorizationsController < Oauth::BaseController
         iss: oauth_issuer
     end
 
-    # A CSP source naming the validated redirect origin, port included, since a
-    # loopback client may present any port (RFC 8252 §7.3). CSP host-sources
-    # can't express IPv6 literals, and a registered native redirect has no
-    # host, so those get their bare scheme. Nothing outside these shapes is
-    # written into the header.
-    def validated_redirect_form_action_source
-      if @client&.allows_redirect?(params[:redirect_uri])
-        uri = URI.parse(params[:redirect_uri])
-        origin = "#{uri.scheme}://#{uri.host}#{":#{uri.port}" unless uri.port == uri.default_port}"
-
-        if origin.match?(FORM_ACTION_ORIGIN)
-          origin
-        elsif uri.scheme.to_s.match?(FORM_ACTION_SCHEME)
-          "#{uri.scheme}:"
-        end
-      end
-    rescue URI::InvalidURIError
-      nil
-    end
 
     # client_id and redirect_uri are refused before the client is looked up,
     # and shown here, never redirected: a malformed redirect_uri is exactly the
