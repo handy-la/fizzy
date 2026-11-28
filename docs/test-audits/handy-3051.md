@@ -217,12 +217,88 @@ Casos: los dos de `saas/test/integration/structured_log_redaction_test.rb`
 
 **Impedimento.** No se pueden correr, igual que en Handy 1394, 2119 y 2730:
 el bundle SaaS necesita el repositorio privado
-`basecamp/rails-structured-logging`. Sólo se cargan en modo SaaS, que la caja
-de Handy (`SAAS=false`) no usa.
+`basecamp/rails-structured-logging`. `git ls-remote` de ese repositorio
+responde `Repository not found`. `oauth_cimd_allowed_hosts_test.rb` tampoco
+corre con el bundle OSS: el ERB de `saas/config/deploy.yml` busca la gema
+privada `fizzy-saas` (`Gem::MissingSpecError`). Estos archivos sólo se cargan
+en modo SaaS, que la caja de Handy (`SAAS=false`) no usa.
 
-**Riesgo sin probar.** No se prueban la línea estructurada, el Referer de
-Sentry, las métricas de Yabeda ni la lista de hosts del despliegue SaaS.
-Ninguno corre en la caja de Handy.
+**Cuatro respuestas.**
+
+- **`saas/test/lib/oauth_cimd_allowed_hosts_test.rb`**, «production
+  recognizes the metadata document hosts the tests do».
+  1. Contrato: la lista `OAUTH_CIMD_ALLOWED_HOSTS` del despliegue SaaS de
+     producción es igual a la de `config/environments/test.rb` e incluye
+     `www.perplexity.ai` y `platform.muse.ai`. Dueño:
+     `saas/config/deploy.yml`. Frontera: la configuración que Kamal lee.
+  2. Regresión: agregar un host a las pruebas y no a producción, o al revés.
+  3. Cobertura previa: ninguna. `url_test.rb` usa sólo la lista de pruebas.
+  4. Seam: ninguno.
+- **`saas/test/lib/yabeda/oauth_test.rb`**: «metadata document fetches and
+  the clients they create, by outcome and tier», «metadata document refusals,
+  by reason and tier, never by domain» y «fetch lease admissions, and the
+  backend failures that refuse».
+  1. Contrato: `saas/lib/yabeda/oauth.rb` cuenta las descargas por `outcome`,
+     los clientes creados por `tier`, los rechazos por `reason` y `tier`, y
+     las admisiones y los fallos del lease. Ninguna etiqueta lleva la URL ni
+     el dominio. Productor OSS: los eventos `cimd_*.oauth` de
+     `Oauth::ClientMetadata::Resolver` y `::FetchLease`. Consumidor: los
+     suscriptores de Yabeda. Frontera: `ActiveSupport::Notifications`.
+  2. Regresión: dejar de emitir un evento, cambiar su `outcome` o `tier`, o
+     etiquetar un contador con el dominio.
+  3. Cobertura previa: los casos anteriores del archivo sólo cubren tokens
+     y grants.
+  4. Seam: ninguno. Los eventos son código de producción de upstream.
+- **`saas/test/integration/structured_log_redaction_test.rb`**: «a search's
+  words are filtered from the structured request line's URL, query and
+  referrer» y «Sentry reports a search's Referer without its words».
+  1. Contrato: la línea estructurada SaaS y el Referer que recibe Sentry
+     llevan `q=[FILTERED]`. Dueños:
+     `Fizzy::Saas::SentrySqlRedaction#filter_query_of` y la gema privada
+     `RailsStructuredLogging::QueryFilter`, con
+     `Rails.application.config.filter_parameters`.
+  2. Regresión: quitar el patrón de `q` de `filter_parameters`, o no pasar
+     el Referer por `filter_query_of`.
+  3. Cobertura previa: la línea estructurada ya filtraba credenciales, pero
+     no las palabras de búsqueda.
+  4. Seam: ninguno.
+
+**Validación alternativa.** `docs/test-audits/handy-3051-saas-probe_test.rb`
+corre con el bundle OSS y no forma parte de la suite:
+
+```
+SAAS=false BUNDLE_GEMFILE=Gemfile bin/rails test docs/test-audits/handy-3051-saas-probe_test.rb
+```
+
+- Hosts: es la misma prueba, con las mismas aserciones. Sólo cambia la
+  búsqueda de `fizzy-saas`, que devuelve `saas/` (el ERB la usa sólo para
+  `secrets_path`).
+- Yabeda: los mismos tres casos y los mismos escenarios. El probe lee las
+  etiquetas que cada suscriptor toma del payload directamente de
+  `saas/lib/yabeda/oauth.rb` y las aplica a los eventos capturados. La
+  prueba de upstream corre en MySQL (`NamedLocks`). Con SQLite el backend
+  del lease es `FileSlots`, así que el probe hace fallar los dos.
+
+Resultados (entorno de «Validación»):
+
+- Sobre el merge: salida 0, 4 casos, 17 aserciones, 0 fallos.
+- RED del caso de hosts sobre la base exportada: salida 1, `Expected
+  ["mcp.claude.ai", "claude.ai", "claude.com", "chatgpt.com"] to include
+  "www.perplexity.ai"`.
+- Sensibilidad de Yabeda: una copia del merge cuyo contador de rechazos
+  también etiqueta `domain:` da salida 1 en «refusals…»
+  (`+[{reason: "blocked_domain", tier: "open", domain: ""}]`).
+  Los casos de Yabeda no tienen RED en la base: allí falta `FetchLease`, y un
+  `NameError` no es RED.
+- Redacción estructurada: el filtro que reciben `QueryFilter` y
+  `filter_query_of` es `config.filter_parameters`. Su patrón de `q` se
+  comprueba con el bundle OSS en `content_parameter_logging_test.rb` («a q
+  nested in another parameter…», «a q nested as a list…»), que tiene RED en
+  la base (más arriba).
+
+**Riesgo sin probar.** No se prueban `RailsStructuredLogging::QueryFilter`,
+el formato de la línea estructurada, el Referer de Sentry ni el adaptador
+real de Yabeda. Todo eso es SaaS y no corre en la caja de Handy.
 
 ## Pruebas retiradas
 
