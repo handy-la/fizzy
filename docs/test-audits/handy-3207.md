@@ -189,15 +189,59 @@ test/system/session_reset_test.rb`: 2 fallos (`Expected "other" to be nil`,
 **Riesgo sin probar.** Que Chrome 158 rechace el origen `"*"`: es un hecho de
 upstream (teamcapybara/capybara#2865), no del fork.
 
-### Excepción RED: casos que no corren aquí
+### Excepción RED: `hotcell_pdf_previewer_test.rb`
 
-- `saas/test/lib/hotcell_pdf_previewer_test.rb`: el bundle SaaS necesita el
-  repositorio privado `basecamp/rails-structured-logging` (Handy 1394). El
-  2026-12-04, `git ls-remote` responde `Repository not found`. La caja de
-  Handy corre con `SAAS=false` y no carga el parche.
-- «every search shard generates uuid primary keys…»: sólo se define con
-  MySQL; la caja y el job usan SQLite. `MysqlSharded#shard_models` existe en
-  el fork (`lib/active_search/store_adapters/mysql_sharded.rb:90`).
+**Impedimento.** El bundle SaaS necesita el repositorio privado
+`basecamp/rails-structured-logging` (Handy 1394). El 2026-12-04,
+`git ls-remote` responde `Repository not found`. La caja de Handy corre con
+`SAAS=false` y no carga el parche.
+
+**Validación alternativa.** `handy-3207-hotcell-probe.rb`, junto a esta ficha,
+carga el previewer real `ActiveStorage::HotCell::Client::Previewers::Pdf::Mutool`
+sobre el Rails edge del bundle OSS. Las tres gemas (`activestorage-hotcell-client`,
+`hotcell-client` y `hotcell-core`, 0.6.0) vienen de rubygems con `gem fetch` y
+`gem unpack` en el scratchpad. Su sha256 es igual al de `Gemfile.saas.lock`.
+La sonda comprueba los mismos tipos que la prueba para PDF: PDF sí, PNG no,
+sin tipo no.
+
+```
+SAAS=false BUNDLE_GEMFILE=Gemfile RAILS_ENV=test bin/rails runner \
+  docs/test-audits/handy-3207-hotcell-probe.rb <lib de activestorage-hotcell-client> \
+  <lib de hotcell-client> <lib de hotcell-core> <parche o none>
+```
+
+- **Sin el parche (`none`):** salida 1, 3 fallos, cada uno con
+  `NoMethodError: undefined method 'pdf?' for class …::Pdf::Mutool`. Es el
+  defecto que corrige el parche.
+- **Con `saas/lib/fizzy/saas/hotcell_pdf_previewer.rb`:** salida 0, 3 casos.
+
+**Riesgo sin probar.** La sonda no carga `Fizzy::Saas::Cell` ni comprueba el
+previewer de vídeo, que el parche no toca. Tampoco prueba el `require` del
+engine SaaS.
+
+### Excepción RED: el caso de shards de búsqueda en MySQL
+
+**Impedimento.** «every search shard generates uuid primary keys…» sólo se
+define con MySQL. La caja y el job usan SQLite, y en SQLite `Search::Record`
+no está particionado.
+
+**Validación alternativa.** `handy-3207-uuid-shard-probe.rb` construye cuatro
+modelos como `MysqlSharded#shard_models`
+(`lib/active_search/store_adapters/mysql_sharded.rb:90`:
+`Class.new(Search::Record)` con su propia tabla), sobre tablas SQLite con
+clave UUID. Pide un id antes y después de `reset_column_information` y borra
+sus tablas al terminar. `RAILS_ENV=test bin/rails runner
+docs/test-audits/handy-3207-uuid-shard-probe.rb`:
+
+- **Merge:** salida 0, 2 casos.
+- **Base `7f433a3be`** (exportación de «RED»): salida 0, 2 casos. Sin RED: la
+  base también generaba la clave en este patrón.
+- **Sensibilidad:** cambio temporal en el merge, el override de
+  `apply_pending_attribute_modifications` devuelve `super` sin agregar el
+  default. Salida 1, 2 fallos. Al restaurar el archivo, salida 0.
+
+**Riesgo sin probar.** El adaptador MySQL, las 16 tablas reales y la lectura
+del esquema de MySQL. El Fizzy de la caja no usa MySQL.
 
 ## Validación
 
