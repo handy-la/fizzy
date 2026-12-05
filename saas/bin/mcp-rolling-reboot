@@ -28,6 +28,14 @@ set -euo pipefail
 destination=${1:?usage: saas/bin/mcp-rolling-reboot <destination> [pause-seconds] [from-host]}
 pause=${2:-20}
 from=${3:-1}
+# Production and staging run basecamp/fizzy-mcp-server's own Kamal app and are
+# deployed from that repo; only the betas have this accessory.
+case "$destination" in
+  production|staging)
+    echo "${destination} has no fizzy_mcp accessory: its MCP server is basecamp/fizzy-mcp-server's Kamal app; deploy there" >&2
+    exit 1
+    ;;
+esac
 for arg in "$pause" "$from"; do
   [[ $arg =~ ^[0-9]+$ ]] || { echo "pause-seconds and from-host must be whole numbers, got '$arg'" >&2; exit 1; }
 done
