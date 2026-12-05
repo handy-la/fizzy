@@ -290,9 +290,13 @@ class ZipFileTest < ActiveSupport::TestCase
     File.open(tempfile.path, "rb") do |file|
       reader = ZipFile::Reader.new(file)
 
-      error = assert_raises(ZipFile::InvalidFileError) { reader.read("data/card.json") }
-      assert_match(/expands to at least 100 bytes, over the 10 byte limit/, error.message)
-      assert_raises(ZipFile::InvalidFileError) { reader.read("data/card.json") { |io| io.read(1.megabyte) } }
+      # Desde zip_kit 6.4.3 el extractor se detiene en el tamaño declarado y
+      # Reader#extract lo traduce; antes lo detenía ensure_within. Cualquiera
+      # de los dos cumple el contrato: el error nombra la entrada y sus 10 bytes.
+      # Ficha: docs/test-audits/handy-3207.md.
+      error = assert_raises(ZipFile::EntryTooLargeError) { reader.read("data/card.json") }
+      assert_match(%r{\Adata/card\.json .* 10 byte}, error.message)
+      assert_raises(ZipFile::EntryTooLargeError) { reader.read("data/card.json") { |io| io.read(1.megabyte) } }
     end
   end
 
