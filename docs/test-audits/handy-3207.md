@@ -54,7 +54,153 @@ Ruby 4.0.10 de mise, variables de Ruby/Bundler borradas,
   nunca se lanza. `bin/rails test test/models/zip_file_test.rb -n
   test_reader_io_stops_an_entry_that_expands_beyond_its_declared_size` dio
   ERROR (sale `InvalidStructure`). Al restaurar el archivo, GREEN.
-- **No verificado:** la prueba modificada sobre la base `7f433a3be`
-  (zip_kit 6.4.1) no se ejecutó, porque exige instalar el conjunto de gemas
-  anterior. Su mensaje (`data/card.json expands to at least 100 bytes, over
-  the 10 byte limit`) también cumple la expresión nueva.
+- **Base con zip_kit 6.4.1:** la exportación de `7f433a3be` de la sección
+  «RED» (abajo) con `test/models/zip_file_test.rb` del merge:
+  `bin/rails test test/models/zip_file_test.rb`, salida 0, 25 casos. Allí
+  detiene la entrada `ensure_within`, y su mensaje también cumple la
+  expresión nueva.
+
+## Pruebas importadas de upstream
+
+Base del fork: `7f433a3bec4d58d6b52bab763260ffc68743a908`. Upstream:
+`b46f0fc92831f8f23c9ce717126f4ba5b6e6ffbd`, 20 commits, merge `98b880974`
+con segundo padre. `git diff --name-status -M 98b880974^1 98b880974 -- test
+saas/test` da seis archivos; además, `bin/bundle-drift` agrega dos casos a su
+`self-test`. Entran sin cambios. Ningún caso se retira (el diff no quita
+líneas `test "…"` ni métodos `test_…`). Ningún seam productivo nuevo es sólo
+para pruebas.
+
+**`test/models/user/attachable_test.rb`** (nuevo) y el caso nuevo «locates
+attachables in one query, in order» de
+`test/lib/rails_ext/action_text_content_unrecognized_attachments_test.rb`;
+dueño `lib/rails_ext/action_text_content_unrecognized_attachments.rb` con
+Rails 439aad5a (9c2c4cfa6, 6fe4a8a7e):
+
+- Contrato: Action Text busca los attachables de un contenido (blobs y
+  menciones de usuarios) en una consulta, en el orden del texto, con el mismo
+  resultado que `from_node` uno por uno.
+- Regresión detectable: volver a `ActionText::Attachment.from_node(node)` en
+  el parche (lo que tenía el fork) hace una consulta por adjunto.
+- Cobertura previa: los casos del parche (Handy 2119) comprueban que un
+  adjunto sin atributos reconocidos se conserva y se muestra, no el número de
+  consultas.
+- Seam: ninguno. El parche llama a `super(node, with_full_attributes: false)`,
+  la API de Rails edge.
+
+**«locates a deleted attachable and an attachment without recognized
+attributes as missing attachables»** (mismo archivo): contrato, un attachable
+borrado y un adjunto sin atributos reconocidos salen como
+`MissingAttachable`, también con la búsqueda masiva. Regresión detectable:
+que la búsqueda masiva descarte esos nodos o lance un error. Cobertura previa:
+el caso «keeps attachments without recognized attributes» observa el HTML, no
+el attachable. Seam: ninguno.
+
+**`test/models/uuid_primary_key_test.rb`**; dueño
+`config/initializers/uuid_primary_keys.rb` (94f0727eb):
+
+- Contrato: la clave UUID por omisión sigue la tabla que el modelo tiene al
+  cargar: también si leyó su clave antes de que la tabla existiera y si
+  cambia de tabla a otra con otra clave UUID. En MySQL, cada shard de
+  búsqueda genera UUID antes y después de `reset_column_information`.
+- Regresión detectable: volver a `build_schema_context` con
+  `PendingUuidDefault` (la versión anterior) falla con la tabla remapeada.
+- Cobertura previa: los dos casos anteriores sólo comprueban `Identity`.
+- Seam: ninguno. Las tablas `uuid_*_probes` se crean y se borran en la prueba
+  (`use_transactional_tests = false` y `teardown`).
+
+**`test/system/session_reset_test.rb`**; dueño `ChromeResetWithoutWildcardOrigin`
+en `test/application_system_test_case.rb` (25d83552b, #3353):
+
+- Contrato: después de cada prueba de sistema, el reinicio borra el
+  `localStorage` de los dos orígenes del servidor de Capybara (`127.0.0.1` y
+  `localhost`), también el de otra pestaña.
+- Regresión detectable: limpiar sólo el origen final o sólo `127.0.0.1` deja
+  datos de una prueba a la siguiente.
+- Cobertura previa: ninguna; antes Capybara enviaba el origen `"*"`.
+- Seam: el parche es código de pruebas, sin consumidores productivos. Queda
+  hasta que Capybara pase de 3.40.0 con el arreglo (lo dice su comentario).
+
+**`bin/bundle-drift self-test`**, dos casos nuevos; dueño
+`GemfileDriftForwarder#patch_checksum` (43d7bdf93, #3356):
+
+- Contrato: `forward` escribe una sola vez el checksum de cada variante de una
+  gema nativa y no toca gemas vecinas con nombre parecido.
+- Regresión detectable: sin la marca `replaced`, cada línea de variante recibe
+  la línea de la plataforma `ruby` y el checksum se duplica.
+- Cobertura previa: los casos de `forward` sólo usaban gemas sin variantes de
+  plataforma.
+- Seam: ninguno; el self-test vive en el mismo script.
+
+**`saas/test/lib/hotcell_pdf_previewer_test.rb`** (nuevo); dueño
+`saas/lib/fizzy/saas/hotcell_pdf_previewer.rb` (0459d870e): contrato, los
+previewers de la celda aceptan PDF y vídeo y rechazan imágenes y blobs sin
+tipo, con `ActiveStorage::Blob#pdf?` de Rails edge. Regresión detectable:
+quitar el parche (`Mutool.accept?` llama a un método de clase que Rails
+retiró y lanza `NoMethodError`). Cobertura previa: ninguna. Seam: ninguno;
+sólo se carga en modo SaaS.
+
+### RED
+
+Exportación de la base con `git archive 7f433a3be` en el scratchpad de la
+sesión (no es otro worktree ni el checkout fuente), con
+`attachable_test.rb`, `action_text_content_unrecognized_attachments_test.rb`,
+`uuid_primary_key_test.rb` y `session_reset_test.rb` copiados sin cambios
+desde el merge. Entorno de «Evidencia» (arriba), `RAILS_ENV=test`, bases
+recreadas con `db:drop db:create db:schema:load`:
+
+```
+bin/rails test test/models/user/attachable_test.rb \
+  test/lib/rails_ext/action_text_content_unrecognized_attachments_test.rb \
+  test/models/uuid_primary_key_test.rb
+```
+
+Salida 1: 10 casos, 2 fallos, 1 error.
+
+- RED por contrato: «locates attachables in one query, in order» (`3 instead
+  of 1 matching queries`); «rich text locates mentioned users in one query…»
+  (`2 instead of 1`); «model remapped to a table with another uuid primary
+  key» (`NoMethodError: undefined method 'with_user_default' for nil` en
+  `PendingUuidDefault#apply_to`).
+- Sin RED: «locates a deleted attachable…» y «model reads its primary key
+  before its uuid table exists» ya pasaban en la base. Fijan conducta que la
+  versión nueva debe conservar.
+
+El mismo comando sobre el merge: salida 0, 10 casos, 21 aserciones.
+
+`bin/bundle-drift`: una copia del script del merge sin las tres líneas de
+`replaced` (es el código de la base con los casos nuevos), `ruby <copia>
+self-test`: 19 casos, 1 fallo en
+`test_forward_writes_each_checksum_of_a_native_gem_once`. El caso de vecinos
+ya pasaba (sin RED). `bin/bundle-drift self-test` en el merge: 19 casos,
+0 fallos.
+
+### Excepción RED: `session_reset_test.rb`
+
+**Impedimento.** El fallo de upstream aparece con Chrome 158. Esta caja tiene
+Chromium 152.0.7977.82, que todavía acepta el origen `"*"`. En la base las dos
+pruebas pasan (2 casos, 0 fallos).
+
+**Validación alternativa.** Cambio temporal controlado en el merge:
+`app_server_origins` devuelve sólo `127.0.0.1`. `bin/rails test
+test/system/session_reset_test.rb`: 2 fallos (`Expected "other" to be nil`,
+`Expected "second tab" to be nil`). Al restaurar el archivo: 2 casos,
+0 fallos.
+
+**Riesgo sin probar.** Que Chrome 158 rechace el origen `"*"`: es un hecho de
+upstream (teamcapybara/capybara#2865), no del fork.
+
+### Excepción RED: casos que no corren aquí
+
+- `saas/test/lib/hotcell_pdf_previewer_test.rb`: el bundle SaaS necesita el
+  repositorio privado `basecamp/rails-structured-logging` (Handy 1394). El
+  2026-12-04, `git ls-remote` responde `Repository not found`. La caja de
+  Handy corre con `SAAS=false` y no carga el parche.
+- «every search shard generates uuid primary keys…»: sólo se define con
+  MySQL; la caja y el job usan SQLite. `MysqlSharded#shard_models` existe en
+  el fork (`lib/active_search/store_adapters/mysql_sharded.rb:90`).
+
+## Validación
+
+- Pruebas enfocadas: arriba.
+- Suite OSS completa: job `fizzy-custom-test` de Dédalo, verde sobre
+  `3127dfe70`; se repite sobre el commit final.
