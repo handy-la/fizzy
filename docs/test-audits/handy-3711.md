@@ -28,15 +28,21 @@
 
 ## Pruebas retiradas
 
-- «the dock goes to the start of the last comment and back to the board» y
-  «the dock goes to the bottom of the page when the card has no comment»
-  (`test/system/card_dock_test.rb`, Handy 627). Su contrato era el salto al
-  último comentario del botón de la derecha, que esta tarjeta reemplaza por el
-  salto al inicio. El contrato dejó de existir en la barra. Los helpers
-  `lastVisibleComment` y `scrollToComment` siguen en uso por
-  `latest_message_controller.js` (apertura en el último mensaje), que no cambia
-  y conserva su propia cobertura. La vuelta al tablero que también comprobaba
-  el primer caso se conserva en la prueba nueva.
+Dos casos de `test/system/card_dock_test.rb`:
+
+- «the dock goes to the start of the last comment and back to the board»;
+- «the dock goes to the bottom of the page when the card has no comment».
+
+| Campo | Evidencia |
+|---|---|
+| Identidad y dueño | `fizzy-custom`, `card_dock_controller.js#scrollToLastComment` (retirado) y el botón del borde derecho de `_dock.html.erb`. Contrato: ese botón lleva al inicio del último comentario visible, o al final de la página sin comentarios. |
+| Fallo detectable | Un salto que acaba al final de la página y no al inicio del último comentario; un salto que toma un comentario de código resaltado (clase `comment` de Prism) por el último comentario; un salto que no baja sin comentarios. Sólo para el clic del botón, después de que el código se resaltó. |
+| Consumidores | `scrollToLastComment` sólo lo llamaba el botón (`rg scrollToLastComment app test` sin resultados tras el cambio). `lastVisibleComment` y `scrollToComment` (`app/javascript/helpers/comment_helpers.js`) siguen en uso por `latest_message_controller.js`; no cambian. |
+| Cobertura restante | El contrato dejó de existir: la tarjeta pide que el botón vaya al inicio, cubierto por «the dock goes to the top of the page and back to the board» (también conserva la vuelta al tablero). `test/system/card_latest_message_test.rb` sigue cubriendo la apertura en el último mensaje con los mismos helpers. |
+| Historia | `814e9270feb9687a4e452b4a4d47f4e69ab45d47` (2026-10-03, Handy #627, «la flecha abajo lleva al inicio del último comentario»), ficha `docs/test-audits/handy-627.md`. Su RED 3 encontró que `.comments .comment` tomaba el comentario de código. |
+| Riesgo | Se pierde la defensa del selector contra el comentario de código **en un desplazamiento posterior al resaltado**. Ya no hay ningún desplazamiento así: el único consumidor restante desplaza al abrir la tarjeta. Comprobado en una copia aislada de la base con la prueba de apertura y un caso extra con código resaltado al final del último mensaje: con el selector `.comments .comment` fallan 5 de las 6 pruebas de apertura existentes (atrapa también el formulario nuevo), y con `.comments > turbo-frame .comment` (sólo confunde el código) los 7 casos pasan, porque la apertura ocurre antes del resaltado. Ese caso extra no detectaba nada propio y no se conservó. Si un cambio futuro vuelve a desplazar después del resaltado, necesita su propia prueba. |
+| Validación | Antes: los dos casos pasaban en la base. Después: `SAAS=false BUNDLE_GEMFILE=Gemfile bin/rails test test/integration/card_dock_test.rb test/system/card_dock_test.rb test/system/card_title_bar_test.rb test/system/card_stage_navigation_test.rb test/system/card_latest_message_test.rb` en verde; suite `bin/rails test` en verde (3398 tests). |
+| Decisión | Sustituir por la prueba del salto al inicio; retirar los dos casos. |
 
 ## RED histórico y GREEN
 

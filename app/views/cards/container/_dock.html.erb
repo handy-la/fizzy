@@ -36,7 +36,7 @@
       <%= card_dock_arc "Undo Done", direction: :done %>
     <% else %>
       <%= button_to card_closure_path(card), class: "card-dock__button card-dock__button--done btn btn--circle",
-            form_class: "card-dock__form", title: "Move to Done" do %>
+            form_class: "card-dock__form", title: "Mark as Done" do %>
         <%= icon_tag "check" %>
         <span class="for-screen-reader">Mark as Done</span>
       <% end %>
