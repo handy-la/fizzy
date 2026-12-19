@@ -37,40 +37,24 @@ class CardDockSystemTest < ApplicationSystemTestCase
     assert @card.reload.closed?
   end
 
-  # Handy #627: a long last comment is read from its start, so the jump lands on
-  # its top, not on the end of the page. Its code block ends in a highlighted
-  # code comment, which also carries the class "comment".
-  test "the dock goes to the start of the last comment and back to the board" do
-    comment = @card.comments.create!(creator: users(:david),
-      body: Array.new(40) { |line| "Line #{line} of a long last comment." }.join("<br>") +
-        %(<pre data-language="ruby">puts 1 # a code comment</pre>))
-
-    visit_card_at_top
-    assert_selector "##{ActionView::RecordIdentifier.dom_id(comment)} pre .token.comment"
-    page.execute_script(%(window.scrollBy(0, document.querySelector(".card__header").getBoundingClientRect().bottom + 20)))
+  # Handy #3711: a card opens on its last message, so the jump at the far right
+  # goes back to the top of the page. Audit: docs/test-audits/handy-3711.md.
+  test "the dock goes to the top of the page and back to the board" do
+    visit card_url(@card)
+    assert_selector ".card__header"
+    page.execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
     assert_selector ".card-dock--visible", wait: 5
 
-    within(".card-dock") { click_on "Go to the last comment" }
-    assert_selector ".card-dock--visible", wait: 5
+    within(".card-dock") { click_on "Go to the top" }
     Timeout.timeout(5) do
-      sleep 0.1 until page.evaluate_script(%(Math.abs(document.getElementById("#{ActionView::RecordIdentifier.dom_id(comment)}").getBoundingClientRect().top - 16) <= 1))
+      sleep 0.1 until page.evaluate_script("window.scrollY") == 0
     end
+    assert_no_selector ".card-dock--visible", wait: 5
 
+    page.execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
+    assert_selector ".card-dock--visible", wait: 5
     within(".card-dock") { click_on "Back to #{@card.board.name}" }
     assert_current_path board_path(@card.board)
-  end
-
-  test "the dock goes to the bottom of the page when the card has no comment" do
-    @card.comments.destroy_all
-
-    visit_card_at_top
-    page.execute_script(%(window.scrollBy(0, document.querySelector(".card__header").getBoundingClientRect().bottom + 20)))
-    assert_selector ".card-dock--visible", wait: 5
-
-    within(".card-dock") { click_on "Go to the last comment" }
-    Timeout.timeout(5) do
-      sleep 0.1 until page.evaluate_script("Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight")
-    end
   end
 
   private

@@ -1,9 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
-import { lastVisibleComment, scrollToComment } from "helpers/comment_helpers"
 
 // Handy: shows the card dock once the top of the card (its header) has scrolled
 // off screen, so Done, the stage arrows, the way back to the board and the jump to the
-// last comment stay at hand while reading on.
+// top of the card stay at hand while reading on.
 
 export default class extends Controller {
   connect() {
@@ -25,16 +24,10 @@ export default class extends Controller {
     if (sentinel) this.observer.observe(sentinel)
   }
 
-  // Lands on the start of the last comment, not the end of the page: a long comment
-  // is read from its top. A card with no comment on show goes to the bottom.
-  scrollToLastComment() {
-    const comment = lastVisibleComment()
-
-    if (comment) {
-      scrollToComment(comment, "smooth")
-    } else {
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" })
-    }
+  // Handy #3711: a card opens on its last message, so the jump goes the other way,
+  // back to the top of the page.
+  scrollToTop() {
+    window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
   // A morph copies the server's class list; keep what the scroll decided.

@@ -25,11 +25,40 @@ class CardDockTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the dock goes back to the board at the far left and goes to the last comment at the far right" do
+  # Handy #3711: Done reads like the stage moves beside it, with its own arc of
+  # text, so a newcomer does not take it for the Post of a comment. Audit:
+  # docs/test-audits/handy-3711.md.
+  test "Done is labelled like the stage moves" do
+    get card_path(cards(:logo))
+    assert_select ".card-dock__done .card-dock__arc-text", text: "Done"
+    assert_select ".card-dock__done .card-dock__button--closed", count: 0
+
+    get card_path(cards(:shipping))
+    assert_select ".card-dock__done .card-dock__arc-text", text: "Undo Done"
+  end
+
+  # Handy #3711: Handy Sales' «ANDROID · LISTO PARA RELEASE» only follows for a
+  # card tagged android; any other card is offered the stage after it. Audit:
+  # docs/test-audits/handy-3711.md.
+  test "the next stage skips an Android stage unless the card is tagged android" do
+    android = columns(:writebook_review).tap { it.update!(name: "ANDROID · LISTO PARA RELEASE") }
+    publishing = cards(:logo).board.columns.create!(name: "PUBLISHING")
+
+    get card_path(cards(:logo))
+    assert_select ".card-dock__stage--next form[action=?]", card_triage_path(cards(:logo), column_id: publishing, from: "dock")
+    assert_select ".card-dock__stage--next .card-dock__arc-text", text: "PUBLISHING"
+
+    cards(:logo).toggle_tag_with("android")
+
+    get card_path(cards(:logo))
+    assert_select ".card-dock__stage--next form[action=?]", card_triage_path(cards(:logo), column_id: android, from: "dock")
+  end
+
+  test "the dock goes back to the board at the far left and goes to the top at the far right" do
     get card_path(cards(:logo))
 
     assert_select ".card-dock > .card-dock__edge--start:first-child a[href=?]", board_path(cards(:logo).board)
-    assert_select ".card-dock > .card-dock__edge--end:last-child button[data-action=?]", "card-dock#scrollToLastComment"
+    assert_select ".card-dock > .card-dock__edge--end:last-child button[data-action=?]", "card-dock#scrollToTop"
 
     get card_path(cards(:shipping))
     assert_select ".card-dock .card-dock__edge", count: 2

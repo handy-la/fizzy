@@ -1,5 +1,6 @@
 <%# Handy: floating dock that follows the scroll once the card's top is off screen. Back to the board at
-    the far left, the jump to the start of the last comment at the far right. %>
+    the far left, the jump to the top of the page at the far right (Handy #3711: the card already opens on its
+    last message). %>
 <% previous_stage, next_stage = card_dock_stages(card) %>
 <div class="card-dock hide-on-native" id="<%= dom_id(card, :dock) %>" role="toolbar" aria-label="Card actions"
     data-controller="card-dock"
@@ -20,10 +21,11 @@
         <%= icon_tag "arrow-left" %>
         <span class="for-screen-reader">Move to <%= previous_stage.name %></span>
       <% end %>
-      <%= card_dock_stage_arc previous_stage, direction: :previous %>
+      <%= card_dock_arc previous_stage.name, direction: :previous %>
     <% end %>
   </div>
 
+  <%# Handy #3711: Done looks and reads like the stage moves beside it, so nobody takes it for the Post of a comment. %>
   <div class="card-dock__done">
     <% if card.closed? %>
       <%= button_to card_closure_path(card), method: :delete, class: "card-dock__button card-dock__button--done card-dock__button--closed btn btn--circle",
@@ -31,12 +33,14 @@
         <%= icon_tag "check" %>
         <span class="for-screen-reader">Undo Done</span>
       <% end %>
+      <%= card_dock_arc "Undo Done", direction: :done %>
     <% else %>
       <%= button_to card_closure_path(card), class: "card-dock__button card-dock__button--done btn btn--circle",
-            form_class: "card-dock__form", title: "Mark as Done" do %>
+            form_class: "card-dock__form", title: "Move to Done" do %>
         <%= icon_tag "check" %>
         <span class="for-screen-reader">Mark as Done</span>
       <% end %>
+      <%= card_dock_arc "Done", direction: :done %>
     <% end %>
   </div>
 
@@ -47,14 +51,14 @@
         <%= icon_tag "arrow-right" %>
         <span class="for-screen-reader">Move to <%= next_stage.name %></span>
       <% end %>
-      <%= card_dock_stage_arc next_stage, direction: :next %>
+      <%= card_dock_arc next_stage.name, direction: :next %>
     <% end %>
   </div>
 
   <div class="card-dock__edge card-dock__edge--end">
-    <button type="button" class="card-dock__button btn btn--circle" title="Go to the last comment" data-action="card-dock#scrollToLastComment">
-      <%= icon_tag "arrow-down" %>
-      <span class="for-screen-reader">Go to the last comment</span>
+    <button type="button" class="card-dock__button btn btn--circle" title="Go to the top" data-action="card-dock#scrollToTop">
+      <%= icon_tag "arrow-up" %>
+      <span class="for-screen-reader">Go to the top</span>
     </button>
   </div>
 </div>

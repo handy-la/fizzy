@@ -1,13 +1,12 @@
 /* Handy: floating dock at the bottom of a card page. It appears once the top
  * of the card scrolls off screen, and carries Done plus the previous and next
- * stage, each labelled by an arc of text around its button. It spans the width
- * of the card: back to the board sits at the far left, the jump to the last
- * comment at the far right, and the stages and Done stay centred between them. */
+ * stage, each labelled by an arc of text around its button (Done too). It spans the width
+ * of the card: back to the board sits at the far left, the jump to the top
+ * of the page at the far right, and the stages and Done stay centred between them. */
 @layer components {
   .card-dock {
     --dock-stage-size: 5.75rem;
     --dock-button-size: 3rem;
-    --dock-done-size: 3.5rem;
 
     align-items: center;
     display: grid;
@@ -54,6 +53,12 @@
     padding-block-end: 6.5rem;
   }
 
+  /* Handy #3711: white space under the Post of a new comment, so it stands apart
+   * from the dock below it. */
+  #main:has(.card-dock) .comment--new {
+    margin-block-end: var(--block-space-double);
+  }
+
   .card-dock__form {
     display: contents;
   }
@@ -72,9 +77,6 @@
     display: grid;
     justify-items: center;
     place-content: center;
-  }
-
-  .card-dock__stage {
     block-size: var(--dock-stage-size);
     inline-size: var(--dock-stage-size);
     position: relative;
@@ -104,11 +106,12 @@
     z-index: 1;
   }
 
-  .card-dock__button--done {
+  /* Handy #3711: Done is a stage move like the ones beside it — the same outlined
+   * button and the same arc of text — so a newcomer does not take it for the Post
+   * of a comment. Only a card already done fills it, to show the state. */
+  .card-dock__button--closed {
     --btn-background: var(--card-color);
     --btn-color: var(--color-ink-inverted);
-    --btn-size: var(--dock-done-size);
-    --icon-size: 1.6rem;
   }
 
   .card-dock__arc {
