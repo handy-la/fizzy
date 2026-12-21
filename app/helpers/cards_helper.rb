@@ -32,6 +32,20 @@ module CardsHelper
     card.drafted? ? "Drafted" : "Added"
   end
 
+  # Handy #3741: the stage the card is in, with the names of the stage picker.
+  # A closed card keeps its column, but it is in Done.
+  def card_stage_name(card)
+    if card.closed?
+      "Done"
+    elsif card.postponed?
+      "Not now"
+    elsif card.triaged?
+      card.column.name
+    elsif card.published?
+      "Maybe?"
+    end
+  end
+
   def card_social_tags(card)
     tag.meta(property: "og:title", content: "#{card.title} | #{card.board.name}") +
     tag.meta(property: "og:description", content: format_excerpt(card&.description, length: 200)) +

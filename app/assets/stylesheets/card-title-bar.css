@@ -50,6 +50,21 @@
     min-inline-size: 0;
   }
 
+  /* Handy #3741: the current stage, as an outlined chip in the bar's own ink.
+     The product shrinks first; a long stage name ends in an ellipsis. */
+  .card-title-bar__stage {
+    align-self: center;
+    border: 1px solid currentColor;
+    border-radius: 99rem;
+    flex-shrink: 0;
+    line-height: 1.4;
+    max-inline-size: 45%;
+    overflow: hidden;
+    padding-inline: 0.6em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .card-title-bar__title {
     font-size: var(--text-medium);
     font-weight: 700;

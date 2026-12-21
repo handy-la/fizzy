@@ -24,12 +24,12 @@ class CardTitleBarTest < ApplicationSystemTestCase
       assert_no_selector ".card-title-bar"
 
       scroll_past_card
-      assert_title_bar(@card.title)
+      assert_title_bar(@card.title, stage: "Triage")
       assert_bar_matches_card_colors
       assert_bar_fills_top_edge
 
       page.execute_script("window.scrollBy(0, 200)")
-      assert_title_bar(@card.title)
+      assert_title_bar(@card.title, stage: "Triage")
       assert_bar_fills_top_edge
 
       page.execute_script("window.scrollTo(0, 0)")
@@ -43,7 +43,7 @@ class CardTitleBarTest < ApplicationSystemTestCase
   test "a broadcast refresh keeps the bar visible and updates its title" do
     visit card_url(@card)
     scroll_past_card
-    assert_title_bar(@card.title)
+    assert_title_bar(@card.title, stage: "Triage")
     assert_selector "turbo-cable-stream-source[connected]", visible: :all
     assert_no_selector "turbo-cable-stream-source:not([connected])", visible: :all
 
@@ -52,12 +52,13 @@ class CardTitleBarTest < ApplicationSystemTestCase
     @card.triage_into(columns(:writebook_review))
     perform_enqueued_jobs only: Turbo::Streams::BroadcastStreamJob
 
-    assert_title_bar("A new title from another session")
+    assert_title_bar("A new title from another session", stage: "Review")
     assert_bar_matches_card_colors
     assert_bar_fills_top_edge
 
     within(".card-dock") { click_on "Mark as Done" }
     assert_selector ".card-dock__button--closed"
+    assert_title_bar("A new title from another session", stage: "Done")
     assert_bar_matches_card_colors
 
     page.execute_script("window.scrollTo(0, 0)")
@@ -72,7 +73,7 @@ class CardTitleBarTest < ApplicationSystemTestCase
     assert_selector ".card__title-link", text: "A title saved in this session"
 
     scroll_past_card
-    assert_title_bar("A title saved in this session")
+    assert_title_bar("A title saved in this session", stage: "Triage")
   end
 
   private
@@ -80,10 +81,12 @@ class CardTitleBarTest < ApplicationSystemTestCase
       page.execute_script('window.scrollBy(0, document.querySelector(".card-perma__bg").getBoundingClientRect().bottom + 20)')
     end
 
-    def assert_title_bar(title)
+    def assert_title_bar(title, stage:)
       assert_selector ".card-title-bar__title", text: title, wait: 5
       assert_selector ".card-title-bar__board", text: /\A#{Regexp.escape(@card.board.name)}\z/i
       assert_selector ".card-title-bar__number", exact_text: "##{@card.number}"
+      # Handy #3741: the current stage rides beside the product and the number.
+      assert_selector ".card-title-bar__stage", text: /\A#{Regexp.escape(stage)}\z/i, wait: 5
       number = page.evaluate_script(<<~JS)
         (() => {
           const number = document.querySelector(".card-title-bar__number")
@@ -99,7 +102,7 @@ class CardTitleBarTest < ApplicationSystemTestCase
 
     def assert_bar_lines_fit
       lines = page.evaluate_script(<<~JS)
-        [ ".card-title-bar__board", ".card-title-bar__title" ].map(selector => {
+        [ ".card-title-bar__board", ".card-title-bar__stage", ".card-title-bar__title" ].map(selector => {
           const rect = document.querySelector(selector).getBoundingClientRect()
           return { height: rect.height, right: rect.right }
         })

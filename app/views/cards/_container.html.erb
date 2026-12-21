@@ -5,6 +5,9 @@
     <div class="card-title-bar__identity">
       <span class="card-title-bar__board" dir="auto"><%= card.board.name %></span>
       <span class="card-title-bar__number" dir="ltr">#<%= card.number %></span>
+      <% if (stage = card_stage_name(card)) %>
+        <span class="card-title-bar__stage" dir="auto"><%= stage %></span>
+      <% end %>
     </div>
     <span class="card-title-bar__title" dir="auto"><%= card.title %></span>
   </div>
