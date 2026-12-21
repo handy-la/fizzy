@@ -6,6 +6,8 @@ const LABELS = {
   deferred: "Diferido", lock_busy: "Lock ocupado", noop: "Sin cambios", failed: "Último intento fallido",
   no_signal: "Sin señal", scheduler_missing: "Sin programador", disabled: "Deshabilitado"
 }
+// Mirrors TickHealthsHelper::TICK_FIXED_PHASES: an idle stage's other phase is its waiting summary.
+const FIXED_PHASES = { noop: [ "Sin cambios" ], scheduled: [ "Programado", "Ciclo completado" ] }
 const RESULTS = { succeeded: "Completado", noop: "Sin cambios", failed: "Fallido", cancelled: "Cancelado" }
 
 export default class extends Controller {
@@ -141,7 +143,7 @@ export default class extends Controller {
     const now = Date.now() + this.#serverOffset
     const stale = state.revision > 0 && Date.parse(state.valid_until) <= now
     const key = stale ? "stale" : state.state
-    this.labelTarget.textContent = stale ? "Desactualizado" : LABELS[key] || "Sin señal"
+    this.labelTarget.textContent = stale ? "Desactualizado" : this.#idleSummary(state) || LABELS[key] || "Sin señal"
     this.iconTarget.dataset.state = key
     this.pathTarget.setAttribute("d", this.iconsValue[key] || this.iconsValue.no_signal)
     const unavailable = stale || [ "no_signal", "scheduler_missing", "disabled" ].includes(state.state)
@@ -157,6 +159,12 @@ export default class extends Controller {
     this.nextTarget.textContent = value
     this.nextTarget.title = value
     this.buttonTarget.setAttribute("aria-label", `Salud del tick: ${this.labelTarget.textContent}. ${this.nextLabelTarget.textContent}: ${value}`)
+  }
+
+  #idleSummary(state) {
+    const fixed = FIXED_PHASES[state.state]
+    const phase = typeof state.phase === "string" ? state.phase.trim() : ""
+    return fixed && phase && !fixed.includes(phase.replace(/\.$/, "")) ? phase : null
   }
 
   pointing(event) {

@@ -43,6 +43,11 @@ Fechas ISO8601 con zona explícita, calendario válido y precisión ≤6 decimal
 - state: scheduled, running, waiting_ci, waiting_resource, deferred,
   lock_busy, noop, failed, no_signal, scheduler_missing o disabled.
 - phase: explicación corta de lo que hace el tick; no es un log.
+  Con state noop o scheduled, el botón muestra phase en lugar de la etiqueta
+  del estado (p. ej. el resumen de espera de PUBLISHING). La etiqueta se queda
+  si phase es la fija del productor: «Sin cambios», «Programado» o «Ciclo
+  completado», con o sin punto final (`TickHealthsHelper::TICK_FIXED_PHASES`,
+  igual en `tick_health_controller.js`). Handy #3786.
 - phase_started_at: fecha o null (null sólo si no hay ejecución activa).
 - reported_at: fecha de evidencia ≤ahora+60s; no ordena runs.
 - valid_until: vigencia original, entre reported_at y reported_at+24h. Una

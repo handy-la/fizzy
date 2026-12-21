@@ -294,6 +294,27 @@ class TickHealthsTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: false)
   end
 
+  # Authoring and RED: docs/test-audits/handy-3786.md.
+  test "a waiting summary in phase replaces the idle label and the fixed phase keeps it" do
+    summary = "3 en espera: 2 a una persona, la más vieja de 5 h."
+    write state: "noop", phase: summary
+    visit board_url(@board)
+    expand @column
+    wait_for_tick
+    label = "##{dom_id(@column)} .tick-health__button [data-tick-health-target=label]"
+    assert_selector label, exact_text: summary
+    assert_includes find("##{dom_id(@column)} .tick-health__button")["aria-label"], summary
+
+    write state: "noop", phase: "Sin cambios."
+    assert_selector label, exact_text: "Sin cambios", wait: 10
+    write state: "scheduled", phase: summary
+    assert_selector label, exact_text: summary, wait: 10
+    write state: "scheduled", phase: "Ciclo completado."
+    assert_selector label, exact_text: "Programado", wait: 10
+    write state: "running", phase: summary
+    assert_selector label, exact_text: "En curso", wait: 10
+  end
+
   test "status icons differ and the next tick clock advances without inventing a run after expiry" do
     write state: "scheduled"
     visit board_url(@board)
@@ -311,7 +332,7 @@ class TickHealthsTest < ApplicationSystemTestCase
       icons << find("#{selector} .tick-health__icon path", visible: :all)["d"]
     end
     assert_equal icons.length, icons.uniq.length
-    write state: "scheduled"
+    write state: "scheduled", phase: "Ciclo completado."
     assert_selector "#{selector} .tick-health__button", text: "Programado", wait: 10
     page.execute_script("Date.now = () => window.tickClockOriginal() + 301000")
     assert_selector "#{selector} .tick-health__next", text: "Pendiente", wait: 3
@@ -391,10 +412,11 @@ class TickHealthsTest < ApplicationSystemTestCase
       page.execute_script("const controller = window.Stimulus.getControllerForElementAndIdentifier(arguments[arguments.length-1], 'tick-health'); #{script}", *args, element)
     end
 
-    def write(state:, expected_event: nil)
+    def write(state:, expected_event: nil, phase: nil)
       row = TickHealth.find_by(board: @board, stage_id: "deploying")
       body = JSON.parse(file_fixture("tick_health/v1.json").read).merge(
         "expected_revision" => row&.revision || 0, "state" => state, "expected_event" => expected_event,
+        **({ "phase" => phase } if phase).to_h,
         "reported_at" => Time.current.utc.iso8601, "phase_started_at" => 2.minutes.ago.utc.iso8601,
         "valid_until" => 10.minutes.from_now.utc.iso8601, "next_run_at" => (state.in?(%w[disabled scheduler_missing]) ? nil : 5.minutes.from_now.utc.iso8601),
         "last_finished_at" => 5.minutes.ago.utc.iso8601)

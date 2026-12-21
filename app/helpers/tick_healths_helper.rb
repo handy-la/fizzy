@@ -6,6 +6,14 @@ module TickHealthsHelper
     "scheduler_missing" => "Sin programador", "disabled" => "Deshabilitado"
   }.freeze
 
+  # An idle stage may report what it waits for in `phase` (Dédalo's PUBLISHING
+  # summary). These phases are the producer's fixed text for the state, not a
+  # summary, so they keep the label. Mirrored in tick_health_controller.js.
+  TICK_FIXED_PHASES = {
+    "noop" => [ "Sin cambios" ],
+    "scheduled" => [ "Programado", "Ciclo completado" ]
+  }.freeze
+
   # One monochrome path per state, shared with the browser through Stimulus.
   TICK_ICONS = {
     "scheduled" => "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2M8 4v4l2.5 1.5",
@@ -32,8 +40,14 @@ module TickHealthsHelper
     if tick_health_state(stage) == "stale"
       "Desactualizado"
     else
-      TICK_LABELS.fetch(stage["state"], "Sin señal")
+      tick_health_summary(stage) || TICK_LABELS.fetch(stage["state"], "Sin señal")
     end
+  end
+
+  def tick_health_summary(stage)
+    fixed = TICK_FIXED_PHASES[stage["state"]]
+    phase = stage["phase"].to_s.strip
+    phase if fixed && phase.present? && !fixed.include?(phase.delete_suffix("."))
   end
 
   def tick_health_state(stage)
