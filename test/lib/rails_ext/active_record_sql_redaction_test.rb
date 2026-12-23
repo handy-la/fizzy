@@ -25,6 +25,7 @@ class ActiveRecordSqlRedactionTest < ActiveSupport::TestCase
     "board_publications.key" => "a published board's public link, which is in its URL path anyway",
     "card_automatic_waits.key" => "a producer's name for a wait (ci:rails-test), which is in its URL path anyway",
     "card_automatic_waits.request_digest" => "a SHA-256 digest of the producer's declaration, to recognise a retry",
+    "card_conditional_moves.key" => "a program's idempotency key for a move (dedalo:…), which is in its receipt URL path anyway",
     "card_suggestion_requests.token" => "a request revision; the channel also requires the owning user, account and card access",
     "comments.client_token" => "a browser's random retry key for one reply (Handy #2304); it only finds the poster's own comment, inside the poster's session",
     "filters.params_digest" => "a digest of the filter's parameters",

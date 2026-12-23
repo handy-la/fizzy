@@ -134,6 +134,8 @@ Rails.application.routes.draw do
       resources :taggings
       resources :automatic_waits, only: %i[ index update destroy ], param: :key,
         format: false, defaults: { format: :json }, constraints: { key: /[^\/]+/ }
+      resources :conditional_moves, only: %i[ create show ], param: :key,
+        format: false, defaults: { format: :json }, constraints: { key: /[^\/]+/ }
 
       resources :comments do
         resources :reactions, module: :comments

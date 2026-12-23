@@ -8,6 +8,7 @@ class Card < ApplicationRecord
   belongs_to :creator, class_name: "User", default: -> { Current.user }
 
   has_many :suggestion_requests, dependent: :delete_all
+  has_many :conditional_moves, class_name: "Card::ConditionalMove", dependent: :delete_all
   has_many :reactions, -> { order(:created_at) }, as: :reactable, dependent: :delete_all
   has_one_attached :image, dependent: :purge_later
 

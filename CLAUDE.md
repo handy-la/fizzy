@@ -311,6 +311,16 @@ límite. Así el productor actualiza un pendiente humano sin simular otro
 reporte del monitor. Evidencia:
 `docs/test-audits/handy-2314.md`.
 
+## Movimiento condicionado de tarjeta
+
+Un programa que mueve una tarjeta después de leer su columna usa
+`POST …/conditional_moves` (origen, destino y clave), nunca `…/triage`: el
+movimiento ordinario no compara el origen y su `resume` reabre una tarjeta
+cerrada o la saca de Not Now. El bloqueo se toma con un UPDATE de la tarjeta
+antes de leer; el recibo se guarda en la misma transacción. No cambies el
+movimiento ordinario para esto. Contrato: `docs/conditional-moves.md`;
+evidencia: `docs/test-audits/handy-3925.md`.
+
 ## Salud del tick por columna
 
 El indicador por columna usa el registro explícito de productos de Dédalo y
