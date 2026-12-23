@@ -6,10 +6,10 @@ class Webhooks::ActivationsController < ApplicationController
   def create
     @webhook = @board.webhooks.find(params[:webhook_id])
 
-    if @webhook.activate
+    if idempotently { @webhook if @webhook.activate }
       respond_to do |format|
         format.html { redirect_to @webhook }
-        format.json { render "webhooks/show", status: :created }
+        format.json { render_activated_webhook }
       end
     else
       respond_to do |format|
@@ -18,4 +18,14 @@ class Webhooks::ActivationsController < ApplicationController
       end
     end
   end
+
+  private
+    def replay_idempotent_create(webhook_id)
+      @webhook = @board.webhooks.find(webhook_id)
+      render_activated_webhook
+    end
+
+    def render_activated_webhook
+      render "webhooks/show", formats: :json, status: :created
+    end
 end

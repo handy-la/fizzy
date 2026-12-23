@@ -93,6 +93,10 @@ __Response:__
 
 Returns `201 Created` with a `Location` header pointing to the new comment.
 
+On Handy, check whether the comment was created before resending a request whose response you did not receive.
+Handy ignores `Idempotency-Key`. On deployments that advertise key handling, a resend with the same key
+returns the original comment. See [Retrying creates safely](../README.md#retrying-creates-safely).
+
 ## `PUT /:account_slug/cards/:card_number/comments/:comment_id`
 
 Updates a comment. Only the comment creator can update their comments.

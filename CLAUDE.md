@@ -517,6 +517,12 @@ limita cada cuenta a 10 GiB; SaaS usa `storage_limit`. La cuota usa el consumo
 exacto, incluidas las reservas, bajo locks de identidad y cuenta, en ese orden.
 Un UPDATE antes de leer obtiene el lock también en SQLite.
 
+Al repetir una carga con `Idempotency-Key`, comprueba la reserva de la cuenta
+y la identidad y firma sólo hasta su vencimiento original. Tras el
+vencimiento devuelve 410. Extender una hora por cada reintento permite que un
+PUT llegue después de que la limpieza libere la reserva.
+Evidencia: `docs/test-audits/handy-3847.md`.
+
 Los callbacks de adjuntos transfieren el cargo dentro de la transacción. Los
 avatares cargados por esta vía también cuentan. Al quitar el último adjunto se
 restaura la reserva: una URL PUT de S3 puede recrear el objeto tras borrarlo.

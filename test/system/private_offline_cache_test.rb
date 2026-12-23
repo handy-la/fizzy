@@ -193,6 +193,28 @@ class PrivateOfflineCacheTest < ApplicationSystemTestCase
     JS
   end
 
+  test "authorization pages stay out of Cache Storage when they have a query" do
+    sign_in_as users(:david)
+    wait_for_worker
+    client = oauth_clients(:mcp_client)
+    authorization = new_oauth_authorization_path(script_name: nil,
+      client_id: client.client_id, redirect_uri: client.redirect_uris.first, response_type: "code",
+      code_challenge: "a" * 43, code_challenge_method: "S256", state: "review", scope: "read")
+    visit authorization
+    assert_selector "h1", text: "Connect this app to Fizzy?"
+
+    assert_equal false, page.evaluate_async_script(<<~JS)
+      const done = arguments[0]
+      ;(async () => {
+        for (const name of await caches.keys()) {
+          const requests = await (await caches.open(name)).keys()
+          if (requests.some(request => new URL(request.url).pathname.startsWith("/oauth/"))) return done(true)
+        }
+        done(false)
+      })().catch(error => done(String(error)))
+    JS
+  end
+
   private
     def wait_for_worker
       assert page.evaluate_async_script(<<~JS)

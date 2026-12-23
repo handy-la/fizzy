@@ -17,7 +17,7 @@ gem "turbo-rails", github: "hotwired/turbo-rails", branch: "offline-cache"
 # Deployment and drivers
 gem "bootsnap", require: false
 gem "kamal", require: false
-gem "puma", "~> 8.1"
+gem "puma", "~> 8.2"
 gem "solid_cable", "~> 4.1"
 gem "solid_cache", "~> 1.0"
 gem "solid_queue", "~> 1.7"
@@ -35,7 +35,7 @@ gem "rqrcode"
 gem "rouge"
 gem "jbuilder"
 gem "lexxy", "1.0.4"
-gem "image_processing", "~> 2.2"
+gem "image_processing", "~> 2.3"
 gem "ruby-vips", require: false # image_processing 2 no longer depends on it; Active Storage loads it itself
 gem "platform_agent"
 gem "aws-sdk-s3", require: false
@@ -69,7 +69,7 @@ end
 
 group :test do
   gem "capybara"
-  gem "minitest-reporters", require: false
+  gem "minitest-reporters", github: "minitest-reporters/minitest-reporters", ref: "9830de854af845fe33638f7f2fb2c81006186f35", require: false # unreleased progress bar fix, https://github.com/minitest-reporters/minitest-reporters/pull/373
   gem "mocha"
   gem "selenium-webdriver"
   gem "vcr"

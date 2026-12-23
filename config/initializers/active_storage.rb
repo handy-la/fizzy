@@ -53,17 +53,45 @@ module ActiveStorageDirectUploadsControllerExtensions
     include Authentication
     include Authorization
     include RequestForgeryProtection
+    include IdempotencyKeys
   end
 end
 
 module ActiveStorageDirectUploadReservations
   def create
-    Storage::UploadReservation.reserve(account: Current.account, identity: Current.identity, attributes: blob_args) do |blob|
-      render json: direct_upload_json(blob)
+    idempotently do
+      Storage::UploadReservation.reserve(account: Current.account, identity: Current.identity, attributes: blob_args) do |blob|
+        render json: direct_upload_json(blob)
+        blob
+      end
     end
   rescue Storage::UploadReservation::Rejected => error
     head error.status
   end
+
+  private
+    def replay_idempotent_create(blob_id)
+      reservation = Storage::UploadReservation.find_by!(blob_id: blob_id, account: Current.account, identity: Current.identity)
+      expires_in = (reservation.upload_url_expires_at - Time.current).floor
+
+      if expires_in.positive?
+        upload = direct_upload_json(reservation.blob, expires_in: expires_in)
+        render json: upload
+      else
+        head :gone
+      end
+    end
+
+    def direct_upload_json(blob, expires_in: nil)
+      if expires_in
+        blob.as_json(root: false, methods: :signed_id).merge(direct_upload: {
+          url: blob.service_url_for_direct_upload(expires_in: expires_in),
+          headers: blob.service_headers_for_direct_upload
+        })
+      else
+        super(blob)
+      end
+    end
 end
 
 Rails.application.config.to_prepare do

@@ -42,10 +42,6 @@ module Fizzy
         end
       end
 
-      initializer "fizzy_saas.transaction_pinning" do |app|
-        app.config.middleware.insert_after(ActiveRecord::Middleware::DatabaseSelector, TransactionPinning::Middleware)
-      end
-
       initializer "fizzy_saas.true_client_ip" do |app|
         app.config.middleware.insert_before ActionDispatch::RemoteIp, TrackTrueClientIp
       end
@@ -212,6 +208,14 @@ module Fizzy
         Yabeda::Oauth.install!
 
         require_relative "metrics"
+      end
+
+      # Keep this after the other declarations so their implicit ordering stays early.
+      # The app initializers load replica support and install DatabaseRoleLogger.
+      initializer "fizzy_saas.transaction_pinning", after: :load_config_initializers, before: :build_middleware_stack do |app|
+        if ActiveRecord::Base.replica_configured?
+          app.config.middleware.insert_after DatabaseRoleLogger, TransactionPinning::Middleware
+        end
       end
 
       config.before_initialize do

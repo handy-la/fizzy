@@ -2,6 +2,7 @@ class Cards::PublishesController < ApplicationController
   include CardScoped
 
   before_action :ensure_permission_to_publish_card
+  honors_idempotency_keys only: :create
 
   def create
     column = @board.columns.find(params[:column_id]) if params[:column_id].present?

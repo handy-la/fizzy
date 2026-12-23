@@ -224,7 +224,7 @@ class Account::Import < ApplicationRecord
   def cleanup
     admission&.update!(import_id: nil)
     destroy
-    account.destroy if failed?
+    account.incinerate if failed?
   end
 
   private

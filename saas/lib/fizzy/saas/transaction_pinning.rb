@@ -1,4 +1,6 @@
 module TransactionPinning
+  # A browser that has not yet received Fresh-After can still have a pinned
+  # write from before the upgrade. Let the resolver own reads with a new token.
   class Middleware
     SESSION_KEY = :last_txn
     DEFAULT_MAX_WAIT = 0.25
@@ -9,11 +11,14 @@ module TransactionPinning
     end
 
     def call(env)
+      return @app.call(env) unless ApplicationRecord.current_role == :reading
+      return @app.call(env) if Deployment::FreshAfter.synchronous?
+
       request = ActionDispatch::Request.new(env)
       replica_metrics = {}
 
       status, headers, body =
-        if ApplicationRecord.current_role == :reading && !replica_caught_up?(request, replica_metrics)
+        if !replica_caught_up?(request, replica_metrics)
           # Never continue on a replica whose consistency was not confirmed: serve the whole request from the writer.
           ActiveRecord::Base.connected_to(role: :writing, prevent_writes: ActiveRecord::Base.current_preventing_writes) do
             @app.call(env)
@@ -22,10 +27,6 @@ module TransactionPinning
           @app.call(env)
         end
       headers.merge!(replica_metrics.transform_values(&:to_s))
-
-      if ApplicationRecord.current_role == :writing
-        capture_transaction_id(request)
-      end
 
       [ status, headers, body ]
     end
@@ -46,10 +47,6 @@ module TransactionPinning
         else
           true
         end
-      end
-
-      def capture_transaction_id(request)
-        request.session[SESSION_KEY] = ApplicationRecord.connection.show_variable("global.gtid_executed")
       end
 
       def replica_has_transaction(txn)

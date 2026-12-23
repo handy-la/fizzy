@@ -184,6 +184,10 @@ __Response:__
 
 Returns `201 Created` with a `Location` header pointing to the new card.
 
+On Handy, check whether the card was created before resending a request whose response you did not receive.
+Handy ignores `Idempotency-Key`. On deployments that advertise key handling, a resend with the same key
+returns the original card. See [Retrying creates safely](../README.md#retrying-creates-safely).
+
 ## `PUT /:account_slug/cards/:card_number`
 
 Updates a card.
