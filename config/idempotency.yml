@@ -45,7 +45,8 @@
 # resend of one would run again. While advertising, a disabled action ran no
 # keyed request, so re-enabling it needs nothing.
 shared:
-  # Handy #3892 tracks enabling this in the fork. A disabled deployment neither honors nor advertises keys.
+  # Off in Handy's fork: a disabled deployment neither honors nor advertises keys. Before turning it on,
+  # read docs/test-audits/handy-3892.md (enable with honored_since in the same change, then advertise).
   enabled: false
   window: <%= ENV.fetch("IDEMPOTENCY_WINDOW", 3600) %>
   advertise: <%= ENV.fetch("IDEMPOTENCY_ADVERTISE", "false") == "true" %>

@@ -3,6 +3,9 @@ class Users::EmailAddressesController < ApplicationController
 
   before_action :set_user
   before_action :ensure_valid_email_address, only: :create
+  # Claimed before the rate limit, so a resend answered from its key's marker spends none of it
+  # (Handy #3892).
+  honors_idempotency_keys only: :create
   rate_limit to: 5, within: 1.hour, only: :create
 
   def new

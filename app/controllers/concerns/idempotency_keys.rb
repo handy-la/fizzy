@@ -186,12 +186,13 @@ module IdempotencyKeys
     end
 
     # The app or token the request came through. An app's token is refreshed into new ones, so an app
-    # counts by its id; a personal access token by its own; a browser's session as itself.
+    # counts by its id; a personal access token by its own; a browser's session as itself, so two
+    # sessions of one identity never share a key's marker (Handy #3892).
     def idempotency_client
       if (token = Current.access_token)
         token.oauth? ? "app/#{token.connected_app!.id}" : "token/#{token.id}"
       else
-        "session"
+        "session/#{Current.session&.id}"
       end
     end
 

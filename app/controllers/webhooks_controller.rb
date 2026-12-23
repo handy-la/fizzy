@@ -4,6 +4,9 @@ class WebhooksController < ApplicationController
   include BoardScoped
 
   before_action :ensure_admin
+  # Claimed before the creation budget, so a resend answered from its key's marker spends none of it
+  # (Handy #3892).
+  honors_idempotency_keys only: :create
   before_action :ensure_creation_budget, only: :create
   before_action :set_webhook, except: %i[ index new create ]
 

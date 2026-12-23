@@ -1,6 +1,9 @@
 class Users::PushSubscriptionsController < ApplicationController
   wrap_parameters :push_subscription, include: %i[ endpoint p256dh_key auth_key client_id ]
 
+  # Claimed before the rate limit, so a resend answered from its key's marker spends none of it
+  # (Handy #3892).
+  honors_idempotency_keys only: :create
   rate_limit to: 10, within: 10.minutes, by: -> { Current.user.id }, only: :create
 
   before_action :set_push_subscriptions

@@ -53,9 +53,16 @@ class Cards::CommentsController < ApplicationController
   end
 
   private
+    # A comment sent with a client token is shown again as the client token's replay shows it
+    # (200 and Comment-Replay), the answer Handy's clients already take for a retry (Handy #3892).
     def replay_idempotent_create(comment_id)
       @comment = @card.comments.find(comment_id)
-      render_created_comment
+
+      if params.dig(:comment, :client_token).present?
+        replay_create
+      else
+        render_created_comment
+      end
     end
 
     def render_created_comment
@@ -90,6 +97,7 @@ class Cards::CommentsController < ApplicationController
     # The client cannot tell from the comment's rendering whether what landed is
     # the text it sends now or an earlier version of it, so the replay says so.
     def replay_create
+      @idempotent_record = @comment
       response.headers["Comment-Replay"] = submitted_body_landed? ? "same" : "different"
 
       respond_to do |format|

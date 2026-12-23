@@ -1,4 +1,6 @@
 class Users::PushSubscriptionVerificationsController < ApplicationController
+  ignores_idempotency_keys only: :create, because: "Verifying a push subscription answers for the session as it is now, and retiring one that isn't the session's is safe to repeat"
+
   def show
     subscription = Push::Subscription.find_signed(params[:token], purpose: :push_delivery)
 

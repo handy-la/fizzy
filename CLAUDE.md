@@ -563,6 +563,15 @@ adjunto por separado: Rails guarda el rich text en `after_update` y quita una
 imagen en `after_save`. `Storage::QuotaExceeded` revierte el guardado (403).
 Evidencia: `docs/test-audits/handy-967.md`.
 
+## Idempotency-Key en el fork
+
+Está desactivada en el despliegue (`config/idempotency.yml`). Un POST con
+cupo (`rate_limit`, presupuesto de altas) declara `honors_idempotency_keys`
+antes del cupo y después de los controles de acceso: si no, cada reintento
+gasta el cupo. Una sesión de navegador es su propio ámbito de clave. Antes de
+activarla, fija `IDEMPOTENCY_HONORED_SINCE` en el mismo cambio y anuncia
+después. Evidencia y orden: `docs/test-audits/handy-3892.md`.
+
 ## Caché offline y cambios de sesión
 
 El worker sólo guarda recursos estáticos públicos del mismo origen en
