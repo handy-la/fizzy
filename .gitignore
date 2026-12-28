@@ -41,3 +41,6 @@
 
 /config/credentials/*.key
 .DS_Store
+
+# Dédalo: the card's worktree state (prompt, work.json, gate records)
+/.dedalo/

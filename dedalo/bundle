@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Installs the gems of Gemfile.lock when one is missing. The gem home belongs to
+# the Ruby of .ruby-version and every checkout of this repo on the machine shares
+# it, so one install runs at a time.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export BUNDLE_GEMFILE="${BUNDLE_GEMFILE:-Gemfile}"
+bundle check >/dev/null 2>&1 && exit 0
+lock="${XDG_CACHE_HOME:-$HOME/.cache}/fizzy-custom/bundle.lock"
+mkdir -p "$(dirname "$lock")"
+exec flock --exclusive --timeout 900 "$lock" bundle install

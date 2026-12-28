@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Dédalo's rollout of Fizzy Custom: moves the source checkout
+# (~/src/fizzy-custom) to origin/main, so Dédalo reads the landed manifest and
+# prompt. It never builds, stops or starts the container: Handy's rollout owns
+# that until the hand-over at the top of dedalo.toml is done.
+#
+# ff-only, on main, over a clean tree. Anything else is a hand edit: it stops.
+# Dédalo passes the sha it tested in DEDALO_ROLLOUT_TARGET_ROOT (ADR-0037).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+die() { printf 'dedalo/rollout: %s\n' "$*" >&2; exit 1; }
+
+[[ ! -f .dedalo/work.json ]] || die "a card worktree is never rolled out"
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+[[ "$branch" == main ]] || die "the checkout is on '${branch:-a detached HEAD}', not main; nothing moved"
+[[ -z "$(git status --porcelain --untracked-files=no)" ]] || die "the checkout has local changes; nothing moved"
+
+git fetch --quiet origin main
+git merge-base --is-ancestor HEAD origin/main || die "main has commits origin/main does not; nothing moved"
+target="${DEDALO_ROLLOUT_TARGET_ROOT-$(git rev-parse origin/main)}"   # set but empty is a broken pin, not «no pin»
+[[ "$target" =~ ^[0-9a-f]{40}$ ]] || die "the target is not a full sha; nothing moved"
+git merge-base --is-ancestor "$target" origin/main 2>/dev/null || die "$target is not on origin/main; nothing moved"
+git merge-base --is-ancestor "$target" HEAD || git merge --ff-only --quiet "$target"
+git rev-parse HEAD

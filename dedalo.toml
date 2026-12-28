@@ -1,0 +1,111 @@
+# dedalo.toml — Fizzy Custom (tracked at ~/src/fizzy-custom). Docs: Dédalo's docs/manifest.md.
+#
+# Seed of Dédalo #4084. Handy a Bordo still builds and deploys the Fizzy of this
+# machine (its [channels.fizzy-custom], bin/fizzy-local and bin/rollout-staff).
+# This product deploys NOTHING yet: dedalo/rollout only moves its own source
+# checkout. One owner deploys at any time, in this order:
+#   1. card 1 of this board brings the deploy here. It deploys only when the
+#      mark ~/.local/share/handy/fizzy/deploy-owner says `fizzy-custom`;
+#   2. a Handy card removes the channel, the CI job, the monitor and the repo
+#      from Handy's manifest, once no Handy card has fizzy-custom work left;
+#   3. with 2 installed on this machine, Dédalo #4084 writes the mark.
+# This repository is PUBLIC (a fork of basecamp/fizzy): never write a secret here.
+schema = 1
+
+[product]
+id = "fizzy-custom"
+name = "Fizzy Custom"
+short_name = "Fizzy Custom"                   # visible text of a card link: [Fizzy Custom #N](<card URL>)
+default_branch = "main"
+language = "es"
+
+[repos]
+root = "handy-la/fizzy"                       # one repo: the roster is just root
+
+[kanban]
+provider = "fizzy"
+account = "1"                                 # the self-hosted Fizzy of this box; refs fizzy:1:<n>
+base_url = "https://hermes.tailbaa835.ts.net:43008"
+board_id = "03hi3nubqjox4xwdsbcj91n1l"        # Fizzy Custom's own board, created before the seed (Dédalo #4084)
+identity = "same-user"
+stale_after_days = 60
+[kanban.columns]
+handed_over = "03hi3nuc6ccjksd821zug4mcw"     # To work
+in_progress = "03hi3nuchkx9ewcvag2mnti18"     # WIP
+awaiting_approval = "03hi3nucqp3ptxlhbr3rcbq5n"   # AWAITING APPROVAL
+deploying = "03hi3nud09hp8jbxyx1naupmv"       # a person drags here to approve (ADR-0031)
+blocked = "03hi3nud9ooak2thnuagwgcz1"         # REQUIERE INTERVENCIÓN
+deployed = "03hi3nudlj5ggempjd4u7grd7"        # the Fizzy of this machine serves the landed commit
+[kanban.tags]
+finding = "hallazgo-agente"
+
+[beads]
+prefix = "fizzy-custom"
+
+[branch]
+slug_max = 40
+
+[worktree]
+setup = ["dedalo/setup"]                      # Ruby and gems through mise, SQLite; never bin/setup (it can call sudo pacman)
+setup_complete = ["storage/.setup-complete"]  # dedalo/setup writes it last
+keep_after_done = false
+
+[services]
+web = { offset = 0, env = "PORT", source_port = 3006, claim = true }   # bin/dev's default; 3008 is the real instance
+
+[prompt]
+template = "dedalo/prompt.md"
+pointer = "Lee el archivo {path} y ejecuta exactamente lo que indica."
+
+[work]
+findings_limit = 2
+
+[gate]
+review_skill = "dedalo"
+guidance = ["CLAUDE.md", "AGENTS.md"]
+docs_only = { include = ['\.md\z'], exclude = ['^dedalo/', '^CLAUDE\.md$', '^AGENTS\.md$'] }
+sensitive = '(^|/)(app/models/(access|identity|session|webhook|export|board|user)(/|\.rb)|app/models/(oauth|passkey|magic_link|storage)(/|\.rb)|app/controllers/(sessions|oauth|webhooks|concerns)(/|_controller\.rb)|config/initializers/|db/(migrate|cable_migrate|cache_migrate|queue_migrate)/|dedalo/rollout$)'
+max_rounds = 3
+[gate.ci_required]
+root = ["test"]
+
+# «Deployed» means the container that serves the board on this machine was
+# built from the landed commit and answers /up. Until step 2 above, Handy's
+# rollout is the one that rebuilds it. The board never reaches a customer.
+[channels.main]
+repo = "root"
+probe = ["dedalo/deployed-revision"]
+non_deployable = ['\.md$', '^test/', '^\.github/']   # the same list as Handy's channel
+[channels.options]
+internal = ["root"]
+
+[rollout]
+every = "*/30 * * * *"
+deadline_seconds = 300
+command = ["dedalo/rollout"]                  # git fetch + ff-only of ~/src/fizzy-custom; it never touches the container
+skip_when_unchanged = false                   # Handy's rollout can serve the commit first; this checkout must still advance
+run_on_landed = true                          # `work landed` starts it at once; the timer is the backstop
+
+[hooks]
+path = "/fizzy-custom"
+events = { start = ["triaged"], stir = ["comment"], may_close = ["closed", "postponed", "board_changed", "triaged"] }
+
+[ci]
+run_retention_days = 30
+# The same command and size as Handy's fizzy-custom-test, without Handy's root:
+# OSS mode (SQLite), no system tests. bin/ci is upstream's: it needs sudo and gh signoff.
+[ci.jobs.test]
+repo = "root"
+setup = ["dedalo/bundle"]
+command = ["bin/rails", "test"]
+resources = ["cpu:4"]
+env = { PARALLEL_WORKERS = "{cpu}", SAAS = "false", BUNDLE_GEMFILE = "Gemfile" }
+timeout_seconds = 900
+triggers = ["gate", "push:main"]
+reads = []
+
+[credentials]
+fizzy-token = "product"
+hooks-secret = "product"
+hooks-route = "product"
+github-token = "machine"

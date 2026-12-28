@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Prepares a card's worktree with no terminal: Ruby through mise, gems and the
+# development and test databases in SQLite. It is not bin/setup: that one
+# installs system packages with sudo, and points core.hooksPath at .githooks,
+# which would hide Dédalo's review hook.
+#
+# storage/.setup-complete is written last; [worktree].setup_complete reads it.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# A shell with another Ruby active would load native gems of that Ruby.
+unset GEM_HOME GEM_PATH MY_RUBY_HOME RUBY_VERSION RUBYOPT RUBYLIB RBENV_VERSION
+unset BUNDLE_PATH BUNDLE_WITH BUNDLE_WITHOUT BUNDLE_BIN_PATH BUNDLER_VERSION
+export SAAS=false BUNDLE_GEMFILE=Gemfile
+
+rm -f storage/.setup-complete
+mise trust --yes .mise.toml
+mise install --yes ruby
+mise exec -- dedalo/bundle
+mise exec -- bin/rails db:prepare
+mise exec -- env RAILS_ENV=test bin/rails db:prepare
+touch storage/.setup-complete
+echo "fizzy-custom: worktree ready"

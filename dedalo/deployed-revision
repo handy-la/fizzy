@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Dédalo's probe for channel `main`: the commit the Fizzy of this machine was
+# built from. It only reads.
+#
+# The last stdout line is a full sha, or the exit is 1 and the last stderr line
+# is `dedalo-cause: <code>`. The sha counts only when exactly one container
+# serves the board, it mounts the real instance's storage and /up answers 200:
+# a container over another directory is an empty instance (Handy #456).
+#
+# The compose project keeps the name Handy gave it. A new name would be a second
+# container over the same database.
+set -euo pipefail
+
+project="${FIZZY_COMPOSE_PROJECT:-handy-fizzy-local}"
+storage="${FIZZY_LOCAL_STORAGE:-${FIZZY_LOCAL_ROOT:-$HOME/.local/share/handy/fizzy}/storage}"
+port="${FIZZY_LOCAL_PORT:-3008}"
+
+unknown() {
+  printf 'deployed-revision: %s\n' "$2" >&2
+  printf 'dedalo-cause: %s\n' "$1" >&2
+  exit 1
+}
+
+ids="$(docker ps --quiet \
+  --filter "label=com.docker.compose.project=$project" \
+  --filter label=com.docker.compose.service=fizzy)" || unknown unreachable "docker ps failed"
+[[ -n "$ids" ]] || unknown service_inactive "no running fizzy container"
+[[ "$ids" != *$'\n'* ]] || unknown revision_mismatch "more than one fizzy container runs"
+
+sha="$(docker inspect --format '{{index .Config.Labels "la.handy.source-commit"}}' "$ids")" ||
+  unknown unreachable "docker inspect failed"
+mount="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/rails/storage"}}{{.Source}}{{end}}{{end}}' "$ids")" ||
+  unknown unreachable "docker inspect failed"
+[[ "$sha" =~ ^[0-9a-f]{40}$ ]] || unknown record_invalid "the source-commit label is not a full sha"
+[[ "$mount" == "$storage" ]] || unknown service_inactive "the container mounts ${mount:-nothing}, not $storage"
+
+code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 "http://127.0.0.1:$port/up" || true)"
+[[ "$code" == 200 ]] || unknown unreachable "/up answered ${code:-nothing}"
+printf '%s\n' "$sha"
