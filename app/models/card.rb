@@ -1,6 +1,6 @@
 class Card < ApplicationRecord
   include Accessible, Assignable, Attachments, AutomaticallyWaitable, Broadcastable, Closeable, Colored, Commentable,
-    Entropic, Eventable, Exportable, Golden, Mentions, Multistep, Pinnable, Postponable, Promptable,
+    Entropic, Eventable, Exportable, Golden, Mentions, Multistep, PerformanceObservable, Pinnable, Postponable, Promptable,
     Readable, Stallable, Statuses, Storage::Tracked, Taggable, Triageable, Watchable
 
   belongs_to :account, default: -> { board.account }
@@ -35,13 +35,14 @@ class Card < ApplicationRecord
   scope :chronologically,         -> { order created_at:     :asc,  id: :asc  }
   scope :latest,                  -> { order last_active_at: :desc, id: :desc }
   scope :with_users,              -> { preload(creator: [ :avatar_attachment, :account ], assignees: [ :avatar_attachment, :account ]) }
-  scope :preloaded,               -> { with_users.preload(:column, :tags, :steps, :closure, :goldness, :activity_spike, :image_attachment, :automatic_waits, reactions: :reacter, board: [ :entropy, :columns ], not_now: [ :user ]).with_rich_text_description_and_embeds }
+  scope :preloaded,               -> { with_users.preload(:column, :tags, :steps, :closure, :goldness, :activity_spike, :image_attachment, :automatic_waits, :performance_observations, reactions: :reacter, board: [ :entropy, :columns ], not_now: [ :user ]).with_rich_text_description_and_embeds }
 
   scope :indexed_by, ->(index) do
     case index
     when "stalled" then stalled
     when "postponing_soon" then postponing_soon
     when "closed" then closed
+    when "observation_pending" then closed.with_pending_performance_observation
     when "maybe" then awaiting_triage
     when "not_now" then postponed.latest
     when "golden" then golden

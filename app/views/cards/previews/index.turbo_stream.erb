@@ -4,6 +4,6 @@
   <%= render partial: "cards/display/preview", collection: @page.records, as: :card, cached: true %>
 
   <% unless @page.last? %>
-    <%= cards_next_page_link params[:target], page: @page, filter: @filter, fetch_on_visible: @filter.indexed_by.closed? %>
+    <%= cards_next_page_link params[:target], page: @page, filter: @filter, fetch_on_visible: @filter.indexed_by.closed? || @filter.indexed_by.observation_pending? %>
   <% end %>
 <% end %>

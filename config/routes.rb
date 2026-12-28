@@ -136,6 +136,8 @@ Rails.application.routes.draw do
         format: false, defaults: { format: :json }, constraints: { key: /[^\/]+/ }
       resources :conditional_moves, only: %i[ create show ], param: :key,
         format: false, defaults: { format: :json }, constraints: { key: /[^\/]+/ }
+      resources :performance_observations, only: %i[ show update ], param: :key,
+        format: false, defaults: { format: :json }, constraints: { key: /[^\/]+/ }
 
       resources :comments do
         resources :reactions, module: :comments

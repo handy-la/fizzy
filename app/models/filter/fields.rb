@@ -1,7 +1,7 @@
 module Filter::Fields
   extend ActiveSupport::Concern
 
-  INDEXES = %w[ all closed not_now stalled postponing_soon golden ]
+  INDEXES = %w[ all closed observation_pending not_now stalled postponing_soon golden ]
   SORTED_BY = %w[ newest oldest latest ]
 
   # Each term adds one full-text predicate to the cards query, so a filter
@@ -37,6 +37,8 @@ module Filter::Fields
         "Closing soon"
       when "closed"
         "Done"
+      when "observation_pending"
+        "Done, observation pending"
       when "all"
         "Open"
       else

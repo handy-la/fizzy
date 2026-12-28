@@ -321,6 +321,14 @@ antes de leer; el recibo se guarda en la misma transacción. No cambies el
 movimiento ordinario para esto. Contrato: `docs/conditional-moves.md`;
 evidencia: `docs/test-audits/handy-3925.md`.
 
+## Observación de rendimiento en tarjetas terminadas
+
+`PUT …/performance_observations/:key` guarda el objeto de Dédalo tal cual y
+lo devuelve igual; también en Done, sin reabrir, comentar, crear evento ni
+notificar. Sólo avanza de `pending` (1) a su resultado (2). No la retires al
+cerrar: las esperas automáticas sí se retiran. Contrato:
+`docs/performance-observations.md`; evidencia: `docs/test-audits/handy-4080.md`.
+
 ## Salud del tick por columna
 
 El indicador por columna usa el registro explícito de productos de Dédalo y

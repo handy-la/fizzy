@@ -1,0 +1,33 @@
+<%# Performance observations on a done card (docs/performance-observations.md).
+    The automatic-wait indicator, reused as is: the same button, popover and
+    keyboard behaviour. Rendering only reads: it never changes the card. %>
+<% observations = card.closed? ? card.presented_performance_observations : [] %>
+<% if observations.any? %>
+  <% popover_id = dom_id(card, :performance_observations) %>
+  <% attention = performance_observation_attention(observations) %>
+  <div class="card__automatic-waits card__automatic-waits--<%= attention %> card__performance-observations"
+       data-controller="automatic-wait"
+       data-automatic-wait-human-value="<%= attention %>"
+       data-automatic-wait-overdue-after-value="0">
+    <button type="button" class="card__automatic-waits-button"
+            aria-label="<%= performance_observation_label(observations) %>" aria-controls="<%= popover_id %>" aria-expanded="false"
+            data-automatic-wait-target="button"
+            data-action="mouseenter->automatic-wait#show mouseleave->automatic-wait#hideUnlessPinned focus->automatic-wait#show blur->automatic-wait#hideUnlessPinned click->automatic-wait#toggle keydown.enter->automatic-wait#toggle keydown.space->automatic-wait#toggle keydown.esc->automatic-wait#dismiss">
+      <%= icon_tag "bolt" %>
+    </button>
+
+    <div id="<%= popover_id %>" popover="auto" class="card__automatic-waits-popover"
+         data-automatic-wait-target="popover" data-action="toggle->automatic-wait#popoverToggled">
+      <strong class="card__automatic-waits-title">Observación de rendimiento</strong>
+
+      <ul class="card__automatic-waits-list">
+        <% observations.each do |observation| %>
+          <li class="card__automatic-waits-item card__performance-observation" data-state="<%= observation.state %>">
+            <span class="card__automatic-waits-reason"><%= performance_observation_state_text(observation) %></span>
+            <time class="card__automatic-waits-review" datetime="<%= observation.due_at.utc.iso8601 %>"><%= performance_observation_due_text(observation) %></time>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>

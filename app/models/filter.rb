@@ -62,7 +62,7 @@ class Filter < ApplicationRecord
   end
 
   def only_closed?
-    indexed_by.closed? || closure_window || closers.present?
+    indexed_by.closed? || indexed_by.observation_pending? || closure_window || closers.present?
   end
 
   private

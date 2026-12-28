@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_23_190000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_28_220000) do
   create_table "accesses", id: :uuid, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "accessed_at"
     t.uuid "account_id", null: false
@@ -291,6 +291,23 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_23_190000) do
     t.index ["account_id"], name: "index_card_not_nows_on_account_id"
     t.index ["card_id"], name: "index_card_not_nows_on_card_id", unique: true
     t.index ["user_id"], name: "index_card_not_nows_on_user_id"
+  end
+
+  create_table "card_performance_observations", id: :uuid, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.uuid "board_id", null: false
+    t.text "body", null: false
+    t.uuid "card_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "due_at", null: false
+    t.string "key", limit: 64, null: false
+    t.integer "sequence", null: false
+    t.string "state", limit: 32, null: false
+    t.datetime "updated_at", null: false
+    t.uuid "written_by_id"
+    t.index ["account_id"], name: "index_card_performance_observations_on_account_id"
+    t.index ["card_id", "key"], name: "index_card_performance_observations_on_card_id_and_key", unique: true
+    t.index ["state", "card_id"], name: "index_card_performance_observations_on_state_and_card_id"
   end
 
   create_table "card_suggestion_admissions", id: :uuid, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
