@@ -90,7 +90,9 @@ registro. Un 422 `invalid` lleva en `details` cada `{attribute, code}`:
 `unknown_property`, `missing`, `unsupported`, `key_mismatch`,
 `invalid_format`, `invalid_integer`, `invalid_date`, `unknown_value`,
 `state_mismatch`, `not_an_object`. Otros errores: 415 `json_required`,
-413 `body_too_large`.
+413 `body_too_large`. Un JSON mal formado no llega al controlador: Rails lee
+el cuerpo como parámetros antes de la acción y contesta 400 por su cuenta,
+sin el cuerpo `{error, details}`. Corrige el cuerpo antes de reintentar.
 
 ## Decisiones de esta versión
 

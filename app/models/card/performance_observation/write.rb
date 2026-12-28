@@ -48,8 +48,12 @@ class Card::PerformanceObservation::Write
       decide
     end
   rescue ActiveRecord::RecordNotUnique
-    # Another write of the same key committed first: decide against it.
-    Card::PerformanceObservation.transaction { decide }
+    # Another write of the same key committed first: decide against it, under
+    # the same lock as any other decision.
+    Card::PerformanceObservation.transaction do
+      lock_card
+      decide
+    end
   end
 
   private

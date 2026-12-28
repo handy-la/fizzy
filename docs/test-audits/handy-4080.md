@@ -95,11 +95,28 @@ retira ninguna prueba.
   esta prueba cubre el marcado nuevo que lo usa.
 - **Seam:** ninguno.
 
-### `test/lib/rails_ext/active_record_sql_redaction_test.rb`
+### `test/lib/rails_ext/active_record_sql_redaction_test.rb` (prueba existente, una entrada)
 
-Una entrada en `NOT_SECRET`: `card_performance_observations.key` es la clave
-de la obligación y ya va en la ruta. Sin ella, la prueba existente que recorre
-las columnas con nombre de secreto falla, como debe.
+Una entrada en `NOT_SECRET`. No cambia ninguna aserción ni otra entrada.
+
+- **Contrato:** toda columna cuyo nombre parece de secreto
+  (`SECRET_LOOKING_COLUMN`, aquí `key`) está redactada en
+  `ActiveRecordSqlRedaction::TABLES` o declarada no secreta con su motivo.
+  `card_performance_observations.key` no es secreto: son 64 dígitos
+  hexadecimales que nombran la obligación y ya van en la ruta HTTP, como
+  `card_automatic_waits.key` y `card_conditional_moves.key`. Dueño: la lista
+  `NOT_SECRET` de la prueba; frontera: el esquema cargado.
+- **Regresión:** agregar una columna con nombre de secreto sin clasificarla;
+  sin la entrada, la prueba falla con
+  «Expected ["card_performance_observations.key"] to be empty» (comprobado).
+  Con la entrada, una columna secreta nueva de la misma tabla (por ejemplo,
+  un `token`) seguiría fallando: la entrada nombra la columna, no la tabla.
+- **Cobertura:** es la única prueba que recorre todas las columnas con nombre
+  de secreto; las demás de ese archivo prueban la redacción de tablas
+  concretas y no conocen esta tabla. Clasificar la columna aquí es lo que
+  la prueba pide para cada tabla nueva.
+- **Seam:** ninguno. No se agrega API ni punto de acceso; la entrada es dato
+  de la prueba y no tiene consumidores productivos.
 
 ## RED y GREEN
 
@@ -148,9 +165,25 @@ bin/rails test test/controllers/cards/performance_observations_controller_test.r
   y la de redacción: 427 casos, 0 fallos. La suite completa la corre el job
   `fizzy-custom-test` para el sha exacto.
 
+## Correcciones después de la primera ronda
+
+- **Reintento tras `RecordNotUnique`:** ahora toma el bloqueo de la tarjeta
+  antes de decidir, como la primera decisión. No hay prueba propia: el índice
+  único sólo choca con dos escrituras de la misma clave a la vez, y en SQLite
+  la transacción `IMMEDIATE` ya las serializa; el camino queda protegido por
+  el mismo `lock_card` que ejercen todas las pruebas de escritura.
+- **JSON mal formado:** se quitó el `rescue JSON::ParserError` del
+  controlador. Rails lee el cuerpo como parámetros antes de la acción
+  (`ActionDispatch::Http::Parameters::ParseError`), así que el rescate no se
+  alcanzaba. En el entorno de prueba, la vista de depuración de Rails vuelve a
+  leer los parámetros y falla, también con `show_detailed_exceptions: false`
+  (comprobado con una prueba temporal), por eso no hay prueba del 400. El
+  contrato documenta ese 400 sin el cuerpo de error.
+
 ## Lo que no se verificó
 
 - La integración real Dédalo → API: la hace Dédalo #4074 con datos aislados.
+- El 400 de un JSON mal formado en producción (ver arriba).
 - El esquema MySQL contra un servidor MySQL.
 - El comportamiento de teclado del indicador en un navegador: es el mismo
   controlador, sin cambios, que cubre `test/system/automatic_waits_test.rb`.

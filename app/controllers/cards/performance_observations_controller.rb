@@ -25,10 +25,10 @@ class Cards::PerformanceObservationsController < ApplicationController
     elsif !request.content_mime_type&.json?
       render_error :unsupported_media_type, :json_required
     else
+      # Malformed JSON never gets here: Rails parses the body into params
+      # before the action and answers 400 itself (docs/performance-observations.md).
       answer Card::PerformanceObservation::Write.perform(card: @card, key: params[:key], body: JSON.parse(request.raw_post), user: Current.user)
     end
-  rescue JSON::ParserError
-    render_error :bad_request, :invalid_json
   end
 
   private
