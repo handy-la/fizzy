@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_28_220000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_29_060000) do
   create_table "accesses", id: :uuid, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.datetime "accessed_at"
     t.uuid "account_id", null: false
@@ -258,6 +258,19 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_28_220000) do
     t.index ["account_id"], name: "index_card_automatic_waits_on_account_id"
     t.index ["card_id", "key"], name: "index_card_automatic_waits_on_card_id_and_key", unique: true
     t.index ["card_id", "retired_at"], name: "index_card_automatic_waits_on_card_id_and_retired_at"
+  end
+
+  create_table "card_conditional_creations", id: :uuid, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.uuid "board_id", null: false
+    t.uuid "card_id"
+    t.datetime "created_at", null: false
+    t.uuid "creator_id", null: false
+    t.string "key", limit: 64, null: false
+    t.string "request_digest", limit: 64, null: false
+    t.datetime "updated_at", null: false
+    t.index ["board_id"], name: "index_card_conditional_creations_on_board_id"
+    t.index ["creator_id", "key"], name: "index_card_conditional_creations_on_creator_id_and_key", unique: true
   end
 
   create_table "card_conditional_moves", id: :uuid, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|

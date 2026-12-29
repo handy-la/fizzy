@@ -8,6 +8,7 @@ class Board < ApplicationRecord
 
   has_many :tags, -> { distinct }, through: :cards
   has_many :tick_healths, dependent: :delete_all
+  has_many :conditional_creations, class_name: "Card::ConditionalCreation", dependent: :delete_all
   has_many :events
   has_many :webhooks, dependent: :destroy
 

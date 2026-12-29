@@ -330,6 +330,16 @@ antes de leer; el recibo se guarda en la misma transacción. No cambies el
 movimiento ordinario para esto. Contrato: `docs/conditional-moves.md`;
 evidencia: `docs/test-audits/handy-3925.md`.
 
+## Alta condicionada de tarjeta
+
+Un programa que crea una tarjeta después de buscar duplicados usa
+`GET …/card_evidence` y `POST …/conditional_cards`, nunca el alta ordinaria. La
+huella sale de `cards.updated_at`: toda escritura nueva que cambie una tarjeta
+o sus comentarios debe tocar la tarjeta en su transacción; un `update_all` o
+`delete_all` sin tocarla deja pasar un duplicado. Un rechazo también guarda
+recibo y es definitivo para su clave. Contrato: `docs/conditional-cards.md`;
+evidencia: `docs/test-audits/fizzy-custom-4099.md`.
+
 ## Observación de rendimiento en tarjetas terminadas
 
 `PUT …/performance_observations/:key` guarda el objeto de Dédalo tal cual y

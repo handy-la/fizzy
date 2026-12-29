@@ -52,6 +52,10 @@ Rails.application.routes.draw do
       resource :tick_health, only: :show, controller: "tick_healths", defaults: { format: :json }
       put "tick_health/:stage_id", to: "tick_healths#update", defaults: { format: :json }
 
+      resource :card_evidence, only: :show, format: false, defaults: { format: :json }
+      resources :conditional_cards, only: %i[ create show ], param: :key,
+        format: false, defaults: { format: :json }, constraints: { key: /[^\/]+/ }
+
       resources :accesses, only: :index
       resource :subscriptions
       resource :involvement
