@@ -211,6 +211,22 @@ class SubscriptionUsagesControllerTest < ActionDispatch::IntegrationTest
     assert_no_red
   end
 
+  test "the detail of an account explains the failure when there is no reading to look it up in" do
+    sign_in_as :kevin
+    serve_usage "{"
+
+    get subscription_usage_path("claude-segunda")
+    assert_response :success
+    assert_select "h1", text: "Claude · segunda"
+    assert_match "No se pudo leer a Dédalo", response.body
+    assert_no_red
+
+    [ "otro-segunda", "claude-Persona@example", "claude" ].each do |id|
+      get subscription_usage_path(id)
+      assert_response :not_found, id
+    end
+  end
+
   test "what does not fit the contract never reaches the page" do
     show_index usage_subscription("codex", account: "persona@example.test"), usage_subscription.merge("home" => "/home/persona")
 

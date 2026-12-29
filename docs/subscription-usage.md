@@ -92,7 +92,8 @@ no de un tablero.
   juzga con su propia fecha.
 - El navegador vuelve a leer su marco cada 60 s con la pestaña visible. Si no lo
   logra en 3 minutos, quita el rojo del indicador («Uso: sin lectura») y avisa en
-  la página: sin servidor nadie comprueba si la evidencia venció.
+  la página: sin servidor nadie comprueba si la evidencia venció. Un 5xx o un
+  429 conserva lo que hay en pantalla; un 403 o el fin de la sesión lo retira.
 - «Actualizar» repite esa misma lectura, con la misma caché. No sondea a un
   proveedor ni reinicia una ventana.
 
@@ -111,7 +112,8 @@ El titular de cada suscripción es el primero que se cumple:
    o la ventana ya se renovó y nadie la ha vuelto a medir.
 5. **Disponible**.
 
-Un límite de un solo modelo se nombra aparte y no agota la cuenta ni enciende el
+Una ventana agotada que no detiene la cuenta ni nombra un modelo sale «Agotada»
+en su fila, sin agotar nada más: nadie confirmó qué limita. Un límite de un solo modelo se nombra aparte y no agota la cuenta ni enciende el
 indicador. Un dato desconocido es una caja con texto: nunca 0, un porcentaje ni
 una barra vacía. Saldo, moneda y actividad local salen como «No disponible»: la
 fuente no los da y Fizzy no los calcula. Las horas usan la zona del navegador y

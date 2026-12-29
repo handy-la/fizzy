@@ -28,8 +28,8 @@ class SubscriptionUsage < Data.define(:provider, :account, :plan, :status, :erro
   Exhaustion = Data.define(:model, :windows, :renews_at, :evidence_until)
 
   # A provider the source says nothing about.
-  def self.unknown(provider)
-    new(provider:, account: DEFAULT_ACCOUNT, plan: nil, status: "unknown", error: nil, measured_at: nil, checked_at: nil,
+  def self.unknown(provider, account: DEFAULT_ACCOUNT)
+    new(provider:, account:, plan: nil, status: "unknown", error: nil, measured_at: nil, checked_at: nil,
       valid_until: nil, windows: [], limits: [], credits_in_use: nil, banked_resets: nil)
   end
 
@@ -105,17 +105,23 @@ class SubscriptionUsage < Data.define(:provider, :account, :plan, :status, :erro
 
   private
     def exhaustions
-      scopes = exhausted_windows.map { |window| scope_of(window) } + limits.select(&:in_force?).map(&:model)
+      scopes = limiting_windows.map { |window| scope_of(window) } + limits.select(&:in_force?).map(&:model)
       scopes.uniq.map { |model| exhaustion_of(model) }
     end
 
     def exhaustion_of(model)
-      spent = exhausted_windows.select { |window| scope_of(window) == model }
+      spent = limiting_windows.select { |window| scope_of(window) == model }
       refusals = limits.select { |limit| limit.in_force? && limit.model == model }
       renewals = spent.map(&:resets_at)
 
       Exhaustion.new(model:, windows: spent, renews_at: (renewals.max if renewals.any? && renewals.all?),
         evidence_until: (refusals.map(&:expires_at) + spent.map { |window| evidence_end(window) }).max)
+    end
+
+    # A spent window that stops neither the account nor a named model is shown in
+    # its row, but nobody confirmed what it limits.
+    def limiting_windows
+      exhausted_windows.select { |window| window.blocks_account || window.model }
     end
 
     # A spent window cannot refill before it renews, whatever happened to the

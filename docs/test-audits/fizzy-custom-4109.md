@@ -74,6 +74,11 @@ Sobre las 48 pruebas de modelo y controlador; con el código final, 0 fallos.
 | Una ventana renovada conserva su número | 2 fallos |
 | El marco lleva `src` | 1 fallo |
 
+Tras la primera revisión, con PASS, se agregaron tres casos: una ventana agotada
+sin alcance conocido no agota la cuenta; el detalle de una cuenta explica el
+fallo cuando no hay lectura guardada, en vez de 404; una página de error del
+servidor no saca a la persona del panel (sin la corrección, 1 fallo).
+
 ## Suite de sistema (el CI no la incluye)
 
 Dos partes a la vez, cada una con un proceso y su propia base: 171 casos. La

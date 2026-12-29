@@ -53,11 +53,16 @@ export default class extends Controller {
     if (this.hasLoadingTarget) this.#retryLoading()
   }
 
-  // No longer allowed, or signed out: the answer has no frame to show.
+  // The answer has no frame to show. A server that failed keeps what is on
+  // screen, which marks itself outdated; otherwise the person is no longer
+  // allowed, or signed out.
   missing(event) {
+    const { status } = event.detail.response
     event.preventDefault()
 
-    if (this.optionalValue) {
+    if (status >= 500 || status === 429) {
+      return
+    } else if (this.optionalValue) {
       this.element.replaceChildren()
     } else {
       Turbo.visit(window.location.href, { action: "replace" })

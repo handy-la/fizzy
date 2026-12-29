@@ -49,6 +49,14 @@ class SubscriptionUsageTest < ActiveSupport::TestCase
     assert_equal 60, claude.binding_window.remaining_percent
   end
 
+  test "a spent window that names no scope is spent, but exhausts nothing" do
+    claude = usage_of usage_subscription(windows: [ usage_window(remaining: 60), usage_window("5h", remaining: 0, blocks_account: false, exhausted: true) ])
+
+    assert claude.spent?(claude.windows.last)
+    assert_not claude.exhausted?
+    assert_empty claude.model_exhaustions
+  end
+
   test "below the reserve is not exhausted, and only a current measurement can say it" do
     low = [ usage_window(remaining: 9) ]
 

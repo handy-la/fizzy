@@ -15,8 +15,10 @@ class SubscriptionUsage::Report
     end
   end
 
+  # With no answer at all, nobody can say that an account does not exist: it is
+  # unknown, and its page tells why.
   def find(id)
-    subscriptions.find { |subscription| subscription.id == id } || raise(ActiveRecord::RecordNotFound)
+    subscriptions.find { |subscription| subscription.id == id } || (unread(id) unless available?) || raise(ActiveRecord::RecordNotFound)
   end
 
   def exhausted
@@ -45,6 +47,14 @@ class SubscriptionUsage::Report
   end
 
   private
+    def unread(id)
+      provider, account = id.split("-", 2)
+
+      if SubscriptionUsage::PROVIDERS.key?(provider) && account&.match?(SubscriptionUsage::Snapshot::ACCOUNT)
+        SubscriptionUsage.unknown(provider, account:)
+      end
+    end
+
     def known
       @result.snapshot&.subscriptions || []
     end

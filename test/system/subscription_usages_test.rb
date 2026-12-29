@@ -61,6 +61,22 @@ class SubscriptionUsagesSystemTest < ApplicationSystemTestCase
     assert_text "Esta página no se ha podido actualizar en los últimos minutos."
   end
 
+  test "an error page of the server does not take the person out of the panel" do
+    visit subscription_usages_url
+    assert_selector ".usage-card", count: 4
+
+    execute_script <<~JS
+      window.answered = 0
+      window.fetch = async () => { window.answered++; return new Response("<html><body>Error 500</body></html>", { status: 500, headers: { "Content-Type": "text/html" } }) }
+    JS
+    find_link("Actualizar").click
+    assert_selector "#subscription_usage[complete]:not([busy])", visible: :all
+
+    assert_equal 1, evaluate_script("window.answered")
+    assert_selector ".usage-card", count: 4
+    assert_no_text "Error 500"
+  end
+
   test "on a phone nothing overflows and the indicator stays in sight" do
     window = page.current_window
     original_size = window.size
