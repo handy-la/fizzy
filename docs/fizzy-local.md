@@ -39,8 +39,10 @@ Orden del relevo. Cada paso necesita el anterior:
 5. Handy conserva su copia de `fizzy-fireworks-api-key` hasta ese primer
    despliegue: el contenedor actual todavía monta el archivo de Handy.
 
-Reversa: borra la marca. Este producto deja de desplegar en el siguiente rollout.
-El contenedor sigue con su versión actual. Después, Handy recupera su canal.
+Reversa: integra primero las tarjetas de este producto que traen upstream; el monitor
+de Handy no las ve. Después borra la marca: este producto deja de desplegar en el
+siguiente rollout. El contenedor sigue con su versión actual. Al final, Handy recupera
+su canal y su monitor.
 
 ## Qué hace `deploy`
 

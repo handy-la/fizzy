@@ -55,7 +55,7 @@ el lote siguiente empieza después de ése.
 - **Un `state.json` borrado abre un duplicado**, en los dos productos. Dédalo busca la
   marca como último párrafo, y la API de Fizzy cierra la descripción con un `</div>`
   después. Comprobado también con el HTML de la tarjeta real #4100. Es un defecto de
-  Dédalo; el relevo no borra ese archivo.
+  Dédalo (Dédalo #4115); el relevo no borra ese archivo.
 - Handy aprueba por adelantado las tarjetas que crea Hermes
   (`[kanban].approved_creator`) y este producto no. La tarjeta del monitor va a esperar
   aquí a que una persona apruebe su especificación. Es política: no se cambió.
