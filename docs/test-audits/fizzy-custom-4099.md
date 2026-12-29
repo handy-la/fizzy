@@ -75,7 +75,7 @@ Sobre las 26 pruebas nuevas; con el código final, 0 fallos.
 | Huella con `created_at` en vez de `updated_at` | 4 fallos |
 | Comparar la huella antes del bloqueo | 2 fallos de concurrencia |
 
-Suite completa, modo OSS y SQLite, cuatro procesos: 3653 casos, 21410
+Suite completa, modo OSS y SQLite, cuatro procesos: 3653 casos, 21412
 aserciones, 0 fallos, 0 errores, 5 omisiones.
 
 ## Recorrido HTTP aislado

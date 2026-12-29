@@ -248,6 +248,9 @@ class Boards::ConditionalCardsControllerTest < ActionDispatch::IntegrationTest
 
     post_json good.to_json.sub("Rediseño", "\xFF")
     assert_response :bad_request
+    post_json ""
+    assert_response :bad_request
+    assert_equal({ "error" => "invalid_json" }, response.parsed_body)
     post_json good.merge(description: "a" * 128.kilobytes).to_json
     assert_response :payload_too_large
     post board_conditional_cards_path(@board), params: good, env: @write

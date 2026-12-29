@@ -132,8 +132,8 @@ tablero accesible.
 | 410 | `card_unavailable` | Sí, antes | La tarjeta se borró o ya no es accesible. No crea otra: pide revisión. |
 | 422 | `invalid` (con `details`) | No | Corrige el programa. |
 | 422 | `key_reused` | No con estos datos | La clave ya nombra otro intento. Error del programa. |
-| 400, 413, 415 | —, `body_too_large`, `json_required` | No | Corrige el programa. |
-| 401, 403, 404 | según el caso | No | Sin permiso, cuota de archivos llena o sin acceso. Se detiene. |
+| 400, 413, 415 | — o `invalid_json`, `body_too_large`, `json_required` | No | Corrige el programa. |
+| 401, 403, 404 | según el caso | Esta petición no | Sin permiso, cuota de archivos llena o sin acceso. Se detiene. En un reintento **no se sabe** si creó la anterior: al recuperar el acceso, repite la misma petición. |
 | 503 | `busy` (con `Retry-After`) | **No se sabe** | Repite la **misma** petición. |
 | Otro 5xx, corte, tiempo agotado | — | **No se sabe** | Repite la **misma** petición. |
 

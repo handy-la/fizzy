@@ -24,10 +24,11 @@ class Boards::ConditionalCardsController < ApplicationController
     elsif !request.content_mime_type&.json?
       render_error :unsupported_media_type, :json_required
     else
-      # Malformed JSON never gets here: Rails parses the body into params
-      # before the action and answers 400 itself.
       answer Card::ConditionalCreation::Request.perform(board: @board, body: JSON.parse(request.raw_post), user: Current.user)
     end
+  rescue JSON::ParserError
+    # An empty body: Rails parses any other into params first, and answers 400.
+    render_error :bad_request, :invalid_json
   end
 
   def show
