@@ -1,0 +1,15 @@
+<% if windows.any? %>
+  <ul class="usage-windows">
+    <% windows.each do |window| %>
+      <li class="usage-window">
+        <%= render "subscription_usages/window", report: report, subscription: subscription, window: window, heading: :h4, detailed: true %>
+        <dl class="usage-facts">
+          <dt><%= window.renewed? ? "Renovación" : "Próxima renovación" %></dt>
+          <dd><% if window.resets_at %><%= usage_time_tag window.resets_at, offset: true %> · <%= usage_distance window.resets_at %><% else %>No disponible<% end %></dd>
+        </dl>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <%= usage_unknown "No disponible: la fuente no dio estas ventanas" %>
+<% end %>

@@ -1,0 +1,23 @@
+<section class="usage-section" aria-labelledby="usage-reserve">
+  <p class="usage-section__origin">Regla de Dédalo, no del proveedor</p>
+  <h2 id="usage-reserve">Reserva operativa de Dédalo</h2>
+
+  <% if reserve = report.reserve_percent %>
+    <p><strong><%= usage_percent(reserve) %></strong>. Es la marca vertical de cada barra.</p>
+    <% if subscription.current? %>
+      <ul class="usage-checks">
+        <% subscription.windows.select { |window| window.blocks_account && window.remaining_percent && !window.renewed? && !subscription.spent?(window) }.each do |window| %>
+          <% low = window.remaining_percent < reserve %>
+          <li><%= usage_status (low ? "lifebuoy" : "check-circle"), nil,
+                    "#{usage_window_name(window)}: queda #{usage_percent(window.remaining_percent)}, #{low ? "bajo" : "arriba de"} la reserva.", modifier: (low ? "reserve" : "ok") %></li>
+        <% end %>
+      </ul>
+    <% else %>
+      <%= usage_unknown "Sin una medición actual para compararla" %>
+    <% end %>
+  <% else %>
+    <%= usage_unknown %>
+    <p class="usage-note">Dédalo no informó su reserva. Las barras no llevan marca.</p>
+  <% end %>
+  <p class="usage-note">Estar bajo la reserva no es un agotamiento del proveedor.</p>
+</section>

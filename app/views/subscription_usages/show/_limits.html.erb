@@ -1,0 +1,28 @@
+<% exhaustions = [ subscription.account_exhaustion, *subscription.model_exhaustions ].compact %>
+
+<section class="usage-section" aria-labelledby="usage-limits">
+  <h2 id="usage-limits">Límites confirmados</h2>
+
+  <% if exhaustions.any? %>
+    <p class="usage-note">El proveedor rechazó una solicitud o midió que no queda nada. Un límite sigue marcado mientras su evidencia esté vigente.</p>
+    <ul class="usage-limits">
+      <% exhaustions.each do |exhaustion| %>
+        <li class="usage-limit">
+          <%= usage_status "close-circle", (exhaustion.model ? "Sólo el modelo #{exhaustion.model.upcase_first}" : "Toda la cuenta"),
+                ("La cuenta no está agotada." if exhaustion.model && !subscription.exhausted?), modifier: "exhausted" %>
+          <dl class="usage-facts">
+            <dt>Ventana</dt>
+            <dd><%= exhaustion.windows.any? ? usage_window_names(exhaustion.windows) : "No se sabe cuál causó el rechazo" %></dd>
+            <dt>Próxima renovación</dt>
+            <dd><% if exhaustion.renews_at %><%= usage_time_tag exhaustion.renews_at, offset: true %> · <%= usage_distance exhaustion.renews_at %><% else %>No disponible<% end %></dd>
+            <dt>La evidencia vale hasta</dt>
+            <dd><%= usage_time_tag exhaustion.evidence_until, offset: true %> · <%= usage_distance exhaustion.evidence_until %></dd>
+          </dl>
+        </li>
+      <% end %>
+    </ul>
+    <p class="usage-note">El fin de la evidencia no siempre es la renovación. Cuando la evidencia vence, este aviso se quita aunque la ventana no se haya renovado.</p>
+  <% else %>
+    <%= usage_status "check-circle", nil, "Sin límites confirmados vigentes.", modifier: "ok" %>
+  <% end %>
+</section>

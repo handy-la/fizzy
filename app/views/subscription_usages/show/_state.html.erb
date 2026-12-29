@@ -1,0 +1,18 @@
+<section class="usage-section" aria-labelledby="usage-state">
+  <h2 id="usage-state">Estado</h2>
+  <%= usage_headline subscription, report.reserve_percent, large: true %>
+  <% if subscription.exhausted? && !subscription.current? && subscription.reading_state != "unknown" %>
+    <%= render "subscription_usages/unread", subscription: subscription %>
+  <% end %>
+
+  <dl class="usage-facts">
+    <dt>Plan</dt>
+    <dd><%= subscription.plan || "No disponible" %></dd>
+    <dt><%= subscription.current? ? "Medido" : "Última medición válida" %></dt>
+    <dd><% if subscription.measured_at %><%= usage_time_tag subscription.measured_at, offset: true %> · <%= usage_distance subscription.measured_at %><% else %>Nunca<% end %></dd>
+    <dt>Último intento</dt>
+    <dd><% if subscription.checked_at %><%= usage_time_tag subscription.checked_at, offset: true %><%= " · falló" if subscription.reading_state == "error" %><% else %>No disponible<% end %></dd>
+    <dt>Medición vigente hasta</dt>
+    <dd><% if subscription.valid_until %><%= usage_time_tag subscription.valid_until, offset: true %> · <%= subscription.valid_until.past? ? "ya venció" : usage_distance(subscription.valid_until) %><% else %>No disponible<% end %></dd>
+  </dl>
+</section>

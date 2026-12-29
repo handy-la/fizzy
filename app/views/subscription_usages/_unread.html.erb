@@ -1,0 +1,5 @@
+<% if subscription.reading_state == "error" %>
+  <%= usage_status "unseen", "No se pudo leer ahora", "#{usage_error(subscription)} El límite sigue vigente por su evidencia." %>
+<% else %>
+  <%= usage_status "history", "Dato antiguo", "La medición venció. El límite sigue vigente por su evidencia." %>
+<% end %>

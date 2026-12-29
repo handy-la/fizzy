@@ -1,0 +1,31 @@
+<% spent = subscription.spent?(window) %>
+<% known = window.remaining_percent && !window.renewed? %>
+<% reserve = report.reserve_percent %>
+<% low = known && !spent && subscription.current? && window.blocks_account && reserve && window.remaining_percent < reserve %>
+<% left = "#{subscription.current? ? "Queda" : "Quedaba"} #{usage_percent(window.remaining_percent)}" if known %>
+
+<div class="usage-window__head">
+  <%= content_tag heading, usage_window_name(window), class: "usage-window__name" %>
+  <% if spent %>
+    <span class="usage-window__value usage-window__value--exhausted"><%= icon_tag "close-circle" %> Agotada</span>
+  <% elsif known %>
+    <span class="<%= class_names "usage-window__value", "usage-window__value--reserve": low %>">
+      <%= icon_tag "lifebuoy" if low %>
+      <%= left %><%= " · usado #{usage_percent(100 - window.remaining_percent)}" if detailed %>
+    </span>
+  <% end %>
+</div>
+
+<% if spent || known %>
+  <% value = spent ? 0 : window.remaining_percent %>
+  <%= tag.div class: class_names("usage-meter", "usage-meter--exhausted": spent, "usage-meter--reserve": low, "usage-meter--old": !spent && !subscription.current?),
+        role: "meter", "aria-label": "#{usage_window_name(window)}#{", toda la cuenta" if window.blocks_account}", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": value,
+        "aria-valuetext": spent ? "Agotada" : "#{left}#{", bajo la reserva de Dédalo de #{usage_percent(reserve)}" if low}" do %>
+    <% unless spent %>
+      <span class="usage-meter__fill" style="inline-size: <%= value %>%"></span>
+      <% if reserve %><span class="usage-meter__reserve" style="inset-inline-start: <%= reserve %>%"></span><% end %>
+    <% end %>
+  <% end %>
+<% else %>
+  <%= usage_unknown window.renewed? ? "Ya se renovó; falta una medición nueva" : "No disponible" %>
+<% end %>

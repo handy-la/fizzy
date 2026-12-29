@@ -1,0 +1,8 @@
+<% @page_title = "Sin permiso" %>
+
+<div class="usage-denied">
+  <%= icon_tag "lock" %>
+  <h1><%= @page_title %></h1>
+  <p>Sólo los dueños y los administradores de la cuenta pueden ver el uso por suscripción.</p>
+  <%= link_to "Volver a Inicio", root_path, class: "btn" %>
+</div>

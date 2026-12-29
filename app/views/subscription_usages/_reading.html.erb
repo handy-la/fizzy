@@ -1,0 +1,41 @@
+<div class="usage__toolbar">
+  <p class="usage__read">
+    <% if report.read_at && report.status == "ok" %>
+      <strong>Leído de Dédalo <%= usage_time_tag report.read_at %></strong> (<%= usage_distance report.read_at %>).
+    <% elsif report.read_at %>
+      <strong>Último intento: <%= usage_time_tag report.read_at %>, falló.</strong>
+    <% end %>
+    Horas en la zona <%= Time.zone.tzinfo.name.tr("_", " ") %> (<%= usage_offset %>).<br>
+    «Actualizar» vuelve a pedir a Dédalo lo que ya midió, como máximo una vez cada 60 s. No consulta a los proveedores.
+  </p>
+  <%= link_to request.path, class: "btn", data: { action: "usage-refresh#refresh" } do %>
+    <%= icon_tag "refresh" %><span>Actualizar</span>
+  <% end %>
+</div>
+
+<div class="usage-notice usage-when-outdated" role="status">
+  Esta página no se ha podido actualizar en los últimos minutos. Los datos y los límites de abajo pueden haber vencido.
+</div>
+
+<% case report.status %>
+<% when "loading" %>
+  <div role="status" aria-busy="true"><%= usage_status "refresh", "Leyendo a Dédalo…", "La página se completa sola en unos segundos.", modifier: "loading" %></div>
+  <span data-usage-refresh-target="loading" hidden></span>
+<% when "not_configured" %>
+  <div class="usage-notice" role="status">
+    <strong>La fuente de uso no está configurada.</strong> Este Fizzy no tiene la dirección de Dédalo para leer el uso. No hay datos que mostrar.
+  </div>
+<% when "failed" %>
+  <div class="usage-notice" role="status">
+    <strong>No se pudo leer a Dédalo: <%= usage_source_error(report) %>.</strong>
+    <% if report.available? %>
+      Se muestra la última lectura guardada, de <%= usage_time_tag report.generated_at %> (<%= usage_distance report.generated_at %>). Los valores pueden haber cambiado. Esto no indica un agotamiento.
+    <% else %>
+      No hay una lectura anterior. El uso no está disponible; esto no indica un agotamiento.
+    <% end %>
+  </div>
+<% end %>
+
+<% if report.dropped.positive? %>
+  <p class="usage-notice"><%= report.dropped == 1 ? "1 suscripción no se muestra: su dato no cumplió el contrato y se descartó completo." : "#{report.dropped} suscripciones no se muestran: sus datos no cumplieron el contrato y se descartaron completos." %></p>
+<% end %>

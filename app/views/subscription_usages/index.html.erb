@@ -1,0 +1,32 @@
+<% @page_title = "Uso por suscripción" %>
+
+<% content_for :header do %>
+  <div class="header__actions header__actions--start">
+    <%= usage_back_link "Inicio", root_path %>
+  </div>
+
+  <h1 class="header__title" data-bridge--title-target="header"><%= @page_title %></h1>
+<% end %>
+
+<%= usage_page_frame do %>
+  <%= render "subscription_usages/reading", report: @report %>
+
+  <ul class="usage__summary" aria-label="Resumen">
+    <% usage_summary(@report).each do |state, text| %>
+      <li>
+        <% icon, modifier = { "exhausted" => %w[ close-circle exhausted ], "reserve" => %w[ lifebuoy reserve ], "available" => %w[ check-circle ok ] }.fetch(state, [ "unseen", nil ]) %>
+        <%= usage_status icon, nil, text, modifier: modifier %>
+      </li>
+    <% end %>
+  </ul>
+
+  <% if @report.reserve_percent %>
+    <p class="usage__legend"><span class="usage__legend-mark" aria-hidden="true"></span> La marca en cada barra es la reserva operativa de Dédalo: <%= usage_percent(@report.reserve_percent) %>.</p>
+  <% end %>
+
+  <ul class="usage__list">
+    <% @report.subscriptions.each do |subscription| %>
+      <li><%= render "subscription_usages/card", report: @report, subscription: subscription %></li>
+    <% end %>
+  </ul>
+<% end %>

@@ -1,0 +1,32 @@
+<article class="<%= class_names "usage-card", "usage-card--exhausted": subscription.exhausted?, "usage-card--unread": !subscription.exhausted? && !subscription.current? %>">
+  <div>
+    <h2 class="usage-card__title"><%= link_to usage_name(report, subscription), subscription_usage_path(subscription.id) %></h2>
+    <span class="usage-card__plan">Plan: <%= subscription.plan || "no disponible" %></span>
+  </div>
+
+  <%= usage_headline subscription, report.reserve_percent %>
+  <% if subscription.exhausted? && !subscription.current? && subscription.reading_state != "unknown" %>
+    <%= render "subscription_usages/unread", subscription: subscription %>
+  <% end %>
+  <% subscription.model_exhaustions.each do |exhaustion| %>
+    <%= usage_status "close-circle", "Límite confirmado sólo en #{exhaustion.model.upcase_first}", ("La cuenta no está agotada." unless subscription.exhausted?), modifier: "exhausted" %>
+  <% end %>
+
+  <% windows = subscription.windows.select(&:blocks_account) %>
+  <% if windows.any? %>
+    <ul class="usage-card__windows">
+      <% windows.each do |window| %>
+        <li class="usage-window">
+          <%= render "subscription_usages/window", report: report, subscription: subscription, window: window, heading: :span, detailed: false %>
+          <span class="usage-window__meta"><%= window.resets_at ? "#{window.renewed? ? "Se renovó" : "Se renueva"} #{usage_time(window.resets_at)}" : "Renovación: no disponible" %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <p class="usage-card__foot">
+    <%= subscription.current? ? "Medido" : "Última medición válida" %>:
+    <% if subscription.measured_at %><%= usage_time_tag subscription.measured_at %> (<%= usage_distance subscription.measured_at %>)<% else %>nunca<% end %>
+    · Créditos pagados: <%= { true => "en uso", false => "sin uso" }.fetch(subscription.credits_in_use, "no disponible") %>
+  </p>
+</article>

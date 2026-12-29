@@ -1,0 +1,26 @@
+<% @page_title = usage_name(@report, @subscription) %>
+
+<% content_for :header do %>
+  <div class="header__actions header__actions--start">
+    <%= usage_back_link "Uso por suscripción", subscription_usages_path %>
+  </div>
+
+  <h1 class="header__title" data-bridge--title-target="header"><%= @page_title %></h1>
+<% end %>
+
+<%= usage_page_frame do %>
+  <%= render "subscription_usages/reading", report: @report %>
+
+  <div class="usage-detail">
+    <div class="usage-panel usage-detail__main">
+      <%= render "subscription_usages/show/state", report: @report, subscription: @subscription %>
+      <%= render "subscription_usages/show/limits", subscription: @subscription %>
+      <%= render "subscription_usages/show/windows", report: @report, subscription: @subscription %>
+    </div>
+
+    <div class="usage-panel usage-detail__side">
+      <%= render "subscription_usages/show/reserve", report: @report, subscription: @subscription %>
+      <%= render "subscription_usages/show/extras", subscription: @subscription %>
+    </div>
+  </div>
+<% end %>

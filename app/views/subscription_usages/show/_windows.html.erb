@@ -1,0 +1,16 @@
+<% account, models = subscription.windows.partition(&:blocks_account) %>
+
+<section class="usage-section" aria-labelledby="usage-quota">
+  <p class="usage-section__origin">Dato del proveedor, medido por Dédalo</p>
+  <h2 id="usage-quota">Cuota incluida del proveedor</h2>
+
+  <% if subscription.windows.any? && !subscription.current? && subscription.measured_at %>
+    <p class="usage-notice">Valores de la última medición válida: <strong><%= usage_time_tag subscription.measured_at %></strong>. Pueden haber cambiado.</p>
+  <% end %>
+
+  <h3>Toda la cuenta <small>Si una de estas ventanas se agota, la suscripción se detiene.</small></h3>
+  <%= render "subscription_usages/show/window_list", report: report, subscription: subscription, windows: account %>
+
+  <h3>Por modelo <small>Si una de estas ventanas se agota, sólo se detiene ese modelo.</small></h3>
+  <%= render "subscription_usages/show/window_list", report: report, subscription: subscription, windows: models %>
+</section>

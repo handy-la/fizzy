@@ -1,0 +1,42 @@
+<section class="usage-section" aria-labelledby="usage-credits">
+  <p class="usage-section__origin">Dato del proveedor, aparte de la cuota incluida</p>
+  <h2 id="usage-credits">Créditos pagados</h2>
+  <% case subscription.credits_in_use %>
+  <% when true %>
+    <%= usage_status "bolt", "En uso", "Esta cuenta está usando créditos pagados." %>
+  <% when false %>
+    <%= usage_status "minus", "Sin uso", "Esta cuenta no está usando créditos pagados." %>
+  <% else %>
+    <%= usage_unknown "No se sabe si esta cuenta usa créditos pagados" %>
+  <% end %>
+  <dl class="usage-facts">
+    <dt>Saldo</dt>
+    <dd>No disponible</dd>
+    <dt>Moneda</dt>
+    <dd>No disponible</dd>
+  </dl>
+  <p class="usage-note">Dédalo no envía saldo ni moneda. Esta pantalla no compra ni activa créditos.</p>
+</section>
+
+<section class="usage-section" aria-labelledby="usage-resets">
+  <p class="usage-section__origin">Dato del proveedor, aparte de la cuota incluida</p>
+  <h2 id="usage-resets">Resets guardados</h2>
+  <% if resets = subscription.banked_resets %>
+    <dl class="usage-facts">
+      <dt>Disponibles</dt>
+      <dd><%= resets.available %></dd>
+      <dt>Contados</dt>
+      <dd><%= usage_time_tag resets.checked_at, offset: true %> · <%= usage_distance resets.checked_at %></dd>
+    </dl>
+  <% else %>
+    <%= usage_unknown %>
+  <% end %>
+  <p class="usage-note">Esta pantalla no canjea resets.</p>
+</section>
+
+<section class="usage-section" aria-labelledby="usage-activity">
+  <p class="usage-section__origin">No está en esta fuente</p>
+  <h2 id="usage-activity">Actividad local</h2>
+  <%= usage_unknown "No disponible en esta fuente" %>
+  <p class="usage-note">Dédalo no envía a Fizzy la actividad de esta máquina. Esta pantalla no la calcula ni la convierte en cuota, saldo o dinero.</p>
+</section>

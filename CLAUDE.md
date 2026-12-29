@@ -687,3 +687,14 @@ usuario y `Column#entry_watchers` la aplica. No vuelvas a un valor por etapa:
 un usuario lo apagaba para todos (Handy #2957). El evento `card_triaged`
 guarda `column_id`; un evento anterior usa la etapa actual de la tarjeta.
 Evidencia: `docs/test-audits/handy-2957.md`.
+
+## Uso por suscripción
+
+`/{cuenta}/subscription_usages` y su indicador muestran la cuota que Dédalo ya
+midió; sólo para dueños y administradores. Fizzy no mide, no sondea y no guarda
+el dato en su base. El rojo es sólo para un límite confirmado vigente: un error,
+un dato vencido, UNKNOWN o estar bajo la reserva nunca son rojos, y un fallo de
+lectura no borra un límite vigente. Un dato desconocido nunca es 0. El marco de
+la página no lleva `src` desde el servidor: Turbo rechaza una respuesta cuyo
+marco apunta a sí mismo y deja la página vacía. Contrato:
+`docs/subscription-usage.md`; evidencia: `docs/test-audits/fizzy-custom-4109.md`.

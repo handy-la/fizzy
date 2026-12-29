@@ -24,6 +24,7 @@
     <%= filter_hotkey_link "Added by me", cards_path(creator_ids: [Current.user.id]), 3, "person-add" %>
     <%= filter_hotkey_link "Leaderboard", leaderboard_path, 4, "crown" %>
     <%= filter_hotkey_link "Mapa de trabajo", work_map_path, 5, "share" %>
+    <%= filter_hotkey_link "Uso por suscripción", subscription_usages_path, 6, "activity" if Current.user.admin? %>
   </div>
 
   <%= yield %>

@@ -180,6 +180,10 @@ Rails.application.routes.draw do
   resources :activities, only: :index
   resource :leaderboard, only: :show
   resource :work_map, only: :show
+  namespace :subscription_usages do
+    resource :indicator, only: :show
+  end
+  resources :subscription_usages, only: %i[ index show ]
   resources :events, only: :index
   namespace :events do
     resources :days
