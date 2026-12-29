@@ -26,6 +26,11 @@ class Cards::CommentsController < ApplicationController
   rescue ActiveRecord::RecordNotUnique
     @comment = submitted_comment or raise
     replay_create
+  rescue ActiveRecord::RecordInvalid => error
+    respond_to do |format|
+      format.turbo_stream { head :unprocessable_entity }
+      format.json { render json: error.record.errors, status: :unprocessable_entity }
+    end
   end
 
   def show
@@ -40,6 +45,11 @@ class Cards::CommentsController < ApplicationController
     respond_to do |format|
       format.turbo_stream
       format.json { render :show }
+    end
+  rescue ActiveRecord::RecordInvalid => error
+    respond_to do |format|
+      format.turbo_stream { head :unprocessable_entity }
+      format.json { render json: error.record.errors, status: :unprocessable_entity }
     end
   end
 

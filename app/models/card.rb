@@ -1,7 +1,7 @@
 class Card < ApplicationRecord
   include Accessible, Assignable, Attachments, AutomaticallyWaitable, Broadcastable, Closeable, Colored, Commentable,
     Entropic, Eventable, Exportable, Golden, Mentions, Multistep, PerformanceObservable, Pinnable, Postponable, Promptable,
-    Readable, Stallable, Statuses, Storage::Tracked, Taggable, Triageable, Watchable
+    Readable, Stallable, Statuses, Storage::Tracked, Taggable, Triageable, VerifiedSignedIds, Watchable
 
   belongs_to :account, default: -> { board.account }
   belongs_to :board
@@ -11,6 +11,7 @@ class Card < ApplicationRecord
   has_many :conditional_moves, class_name: "Card::ConditionalMove", dependent: :delete_all
   has_many :reactions, -> { order(:created_at) }, as: :reactable, dependent: :delete_all
   has_one_attached :image, dependent: :purge_later
+  verifies_signed_ids_for :image
 
   has_rich_text :description
 

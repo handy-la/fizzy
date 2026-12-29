@@ -12,6 +12,8 @@ module User::Avatar
   ].freeze
 
   included do
+    include VerifiedSignedIds
+
     # Prepended so it runs before has_one_attached analyzes the upload in its
     # own before_validation.
     before_validation :reject_oversized_avatar, prepend: true
@@ -19,6 +21,7 @@ module User::Avatar
     has_one_attached :avatar, dependent: :purge_later do |attachable|
       attachable.variant :thumb, resize_to_fill: [ 256, 256 ], process: :immediately
     end
+    verifies_signed_ids_for :avatar
 
     before_save :start_avatar_storage_mutation, if: :avatar_upload_pending?
 

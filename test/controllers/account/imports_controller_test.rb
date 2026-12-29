@@ -160,6 +160,42 @@ class Account::ImportsControllerTest < ActionDispatch::IntegrationTest
     tempfile&.close!
   end
 
+  test "create without a file does not create an account or enqueue an import job" do
+    sign_in_as identities(:david)
+
+    untenanted do
+      assert_no_difference -> { Account.count } do
+        assert_no_difference -> { Account::Import.count } do
+          assert_no_enqueued_jobs only: Account::DataImportJob do
+            post account_imports_path
+          end
+        end
+      end
+
+      assert_redirected_to new_account_import_path
+      assert_equal "Please choose a file to import.", flash[:alert]
+    end
+  end
+
+  test "create with a blank or non-file param does not create an account or enqueue an import job" do
+    sign_in_as identities(:david)
+
+    [ "", "not-a-signed-id", [ "a" ], { nested: "value" } ].each do |invalid_file|
+      untenanted do
+        assert_no_difference -> { Account.count } do
+          assert_no_difference -> { Account::Import.count } do
+            assert_no_enqueued_jobs only: Account::DataImportJob do
+              post account_imports_path, params: { file: invalid_file }
+            end
+          end
+        end
+
+        assert_redirected_to new_account_import_path
+        assert_equal "Please choose a file to import.", flash[:alert]
+      end
+    end
+  end
+
   private
     def assert_rejected_import(path, status)
       untenanted do
