@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
-# managed by: bin/signoff install-hook — the review gate; logic lives in bin/signoff.
+# The review gate of a push. core.hooksPath points Git at this tracked file, which
+# hides the hooks of .git/hooks, so this file runs the gate that applies:
+#
+#   * a clone nested in Handy's workspace: that workspace's bin/signoff. Handy
+#     still has such clones until its hand-over card removes this repo from it;
+#   * any other checkout of this product: the hook Dédalo installed in .git/hooks.
+#
+# A clone with neither has no gate to run.
 set -euo pipefail
-root=""; d="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-while [ -n "$d" ] && [ "$d" != "/" ]; do
-  [ -x "$d/bin/signoff" ] && { root="$d"; break; }
-  d="$(dirname "$d")"
+dir="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+while [ -n "$dir" ] && [ "$dir" != / ]; do
+  [ ! -x "$dir/bin/signoff" ] || exec "$dir/bin/signoff" pre-push-check fizzy-custom "$@"
+  dir="$(dirname "$dir")"
 done
-[ -n "$root" ] || exit 0   # not in the poly workspace; do nothing
-exec "$root/bin/signoff" pre-push-check fizzy-custom "$@"
+
+hook="$(git rev-parse --path-format=absolute --git-common-dir)/hooks/pre-push"
+if [ -x "$hook" ] && grep -q dedalo "$hook"; then
+  exec "$hook" "$@"
+fi

@@ -2,10 +2,10 @@
 #
 # Seed of Dédalo #4084. Handy a Bordo still builds and deploys the Fizzy of this
 # machine (its [channels.fizzy-custom], bin/fizzy-local and bin/rollout-staff).
-# This product deploys NOTHING yet: dedalo/rollout only moves its own source
-# checkout. One owner deploys at any time, in this order:
-#   1. card 1 of this board brings the deploy here. It deploys only when the
-#      mark ~/.local/share/handy/fizzy/deploy-owner says `fizzy-custom`;
+# This product can deploy it too, but it is OFF: dedalo/rollout and the upstream
+# monitor act only when the mark ~/.local/share/handy/fizzy/deploy-owner says
+# `fizzy-custom` (docs/fizzy-local.md). One owner deploys at any time, in this order:
+#   1. Fizzy Custom #4086 brought the deploy here, off;
 #   2. a Handy card removes the channel, the CI job, the monitor and the repo
 #      from Handy's manifest, once no Handy card has fizzy-custom work left;
 #   3. with 2 installed on this machine, Dédalo #4084 writes the mark.
@@ -64,7 +64,7 @@ findings_limit = 2
 review_skill = "dedalo"
 guidance = ["CLAUDE.md", "AGENTS.md"]
 docs_only = { include = ['\.md\z'], exclude = ['^dedalo/', '^CLAUDE\.md$', '^AGENTS\.md$'] }
-sensitive = '(^|/)(app/models/(access|identity|session|webhook|export|board|user)(/|\.rb)|app/models/(oauth|passkey|magic_link|storage)(/|\.rb)|app/controllers/(sessions|oauth|webhooks|concerns)(/|_controller\.rb)|config/initializers/|db/(migrate|cable_migrate|cache_migrate|queue_migrate)/|dedalo/rollout$)'
+sensitive = '(^|/)(app/models/(access|identity|session|webhook|export|board|user)(/|\.rb)|app/models/(oauth|passkey|magic_link|storage)(/|\.rb)|app/controllers/(sessions|oauth|webhooks|concerns)(/|_controller\.rb)|config/initializers/|db/(migrate|cable_migrate|cache_migrate|queue_migrate)/|dedalo/(rollout|deploy-owner|deployed-revision)$|bin/fizzy-local$|docker-compose\.fizzy-local\.yml$)'
 max_rounds = 3
 [gate.ci_required]
 root = ["test"]
@@ -81,8 +81,14 @@ internal = ["root"]
 
 [rollout]
 every = "*/30 * * * *"
-deadline_seconds = 300
-command = ["dedalo/rollout"]                  # git fetch + ff-only of ~/src/fizzy-custom; it never touches the container
+# Measured on Handy's deploys of this same image (docs/fizzy-local.md § Tiempos): a
+# build takes 10 s, 125 s with no cache; the backup 61 s for 3.0 GB. With the 30 s of the
+# stop and the health waits the worst case is about 620 s, which the reserve covers.
+# The rest waits for the CI of main (44 s measured). A deadline that ends between the
+# stop and the restart would leave the board down: never lower the reserve below that.
+deadline_seconds = 1500
+install_reserve_seconds = 750
+command = ["dedalo/rollout"]                  # ff-only of ~/src/fizzy-custom; then bin/fizzy-local deploy, only with the mark
 skip_when_unchanged = false                   # Handy's rollout can serve the commit first; this checkout must still advance
 run_on_landed = true                          # `work landed` starts it at once; the timer is the backstop
 
@@ -104,8 +110,19 @@ timeout_seconds = 900
 triggers = ["gate", "push:main"]
 reads = []
 
+# One card when basecamp/fizzy has commits this fork lacks. It reports nothing without
+# the deploy-owner mark: until then Handy's own monitor opens that card.
+# `publish`: what upstream already has on the first poll is pending work, not history.
+[monitors.fizzy-upstream]
+adapter = ["bin/fizzy-upstream-monitor"]
+tag = "fizzy-upstream"
+every_seconds = 604800
+max_new_cards = 1
+initial = "publish"
+
 [credentials]
 fizzy-token = "product"
 hooks-secret = "product"
 hooks-route = "product"
+fizzy-fireworks-api-key = "product"           # mounted in the container by bin/fizzy-local; installed at the hand-over
 github-token = "machine"

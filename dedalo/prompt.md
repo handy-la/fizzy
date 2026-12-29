@@ -2,8 +2,7 @@
 
 Fizzy Custom is Handy's fork of basecamp/fizzy (Rails, SQLite). One instance on
 this machine serves the boards of every product, Dédalo's included. Read
-`CLAUDE.md` before you write a line. Where it says "the Handy poly-repo", read
-"another checkout": this product has its own.
+`CLAUDE.md` before you write a line.
 
 **The instance is shared and real.** Never stop, restart, rebuild, restore or
 write to it from a card: no `docker` command that changes the container
@@ -11,9 +10,10 @@ write to it from a card: no `docker` command that changes the container
 Reproduce with this worktree's own SQLite databases. Never create a test card,
 board or user on the real board.
 
-**Handy a Bordo still deploys this fork** until the hand-over in the first
-lines of `dedalo.toml` is done. `dedalo/rollout` only moves the source
-checkout. Never write or remove the mark `deploy-owner` from a card.
+**The mark `deploy-owner` says who deploys this instance** (`docs/fizzy-local.md`).
+Without it Handy a Bordo does, and `dedalo/rollout` only moves the source
+checkout. Never write or remove the mark from a card, and never run
+`bin/fizzy-local deploy` or `backup`: only `status` and `logs`.
 
 **This repository is public.** Never put a token, a password, customer data or
 private text of a card in the code, a test, a commit message or a branch.

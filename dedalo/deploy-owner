@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Says whether this product deploys the Fizzy of this machine. It only reads.
+#
+# The mark is the file `deploy-owner` in the data root. A person writes it when
+# Handy hands the deploy over (first lines of dedalo.toml); no script does.
+#
+#   stdout `fizzy-custom`, exit 0   the mark names this product: it deploys
+#   stdout `none`, exit 0           there is no mark: another product deploys
+#   exit 1                          the mark cannot be read, or says anything else
+#
+# An invalid mark is never read as «none»: somebody wrote it, and a guess here
+# is two products rebuilding one container over one database.
+set -euo pipefail
+
+root="${FIZZY_LOCAL_ROOT:-$HOME/.local/share/handy/fizzy}"
+mark="$root/deploy-owner"
+
+invalid() {
+  printf 'deploy-owner: %s %s; it must be a file that says fizzy-custom, or not exist\n' "$mark" "$1" >&2
+  exit 1
+}
+
+if [[ ! -e "$mark" && ! -L "$mark" ]]; then
+  # In a directory this user cannot search, every file looks absent.
+  [[ ! -e "$root" || ( -d "$root" && -r "$root" && -x "$root" ) ]] || invalid "cannot be read"
+  echo none
+  exit 0
+fi
+
+[[ -f "$mark" && ! -L "$mark" && -r "$mark" ]] || invalid "is not a readable regular file"
+cmp -s "$mark" <(printf 'fizzy-custom\n') || cmp -s "$mark" <(printf fizzy-custom) || invalid "says something else"
+echo fizzy-custom

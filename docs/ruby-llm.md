@@ -3,8 +3,10 @@
 RubyLLM 2.0 está instalado en los dos Gemfiles. Usa Fireworks AI por su API
 compatible con OpenAI Chat Completions. El token llega por `FIREWORKS_API_KEY`
 o por `/run/secrets/fireworks_api_key` en el contenedor local. La clave no vive
-en el repositorio. El inicializador no necesita la clave para arrancar Fizzy;
-una consulta sin clave falla en RubyLLM.
+en el repositorio: `bin/fizzy-local` la monta desde la credencial
+`fizzy-fireworks-api-key` del producto ([fizzy-local.md](fizzy-local.md)). El
+inicializador no necesita la clave para arrancar Fizzy; una consulta sin
+clave falla en RubyLLM.
 
 El modelo predeterminado es el alias sin fecha
 `accounts/fireworks/routers/deepseek-flash-latest`. RubyLLM aún no lo incluye

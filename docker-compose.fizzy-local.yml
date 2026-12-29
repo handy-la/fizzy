@@ -1,0 +1,77 @@
+# The Fizzy of this machine. bin/fizzy-local runs it and exports every variable;
+# `:?` stops a compose command typed by hand from starting with an empty value.
+# The project, image and label names are Handy's on purpose: see bin/fizzy-local.
+name: handy-fizzy-local
+
+services:
+  fizzy:
+    build:
+      context: .
+    image: handy-fizzy-local:latest
+    env_file:
+      - path: ${FIZZY_LOCAL_ENV_FILE:?}
+    secrets:
+      - fireworks_api_key
+      - work_map_token
+    environment:
+      ACTIVE_STORAGE_SERVICE: local
+      ASSUME_SSL: "true"
+      BASE_URL: ${FIZZY_PUBLIC_URL:?}
+      DISABLE_SSL: "false"
+      FORCE_SSL: "true"
+      JOB_CONCURRENCY: "1"
+      MAILER_FROM_ADDRESS: "${FIZZY_MAILER_FROM_ADDRESS:-Fizzy local <fizzy@handy.local>}"
+      MULTI_TENANT: "false"
+      PORT: "80"
+      RAILS_ENV: production
+      SMTP_ADDRESS: "${FIZZY_SMTP_ADDRESS:-mailpit}"
+      SMTP_AUTHENTICATION: "${FIZZY_SMTP_AUTHENTICATION:-plain}"
+      SMTP_PASSWORD: "${FIZZY_SMTP_PASSWORD:-local-only}"
+      SMTP_PORT: "${FIZZY_SMTP_PORT:-1025}"
+      SMTP_USERNAME: "${FIZZY_SMTP_USERNAME:-fizzy}"
+      SOLID_QUEUE_IN_PUMA: "true"
+      WEB_CONCURRENCY: "1"
+      WORK_MAP_SOURCE_URL: https://dedalo.handy-hooks.sh/work-map
+      WORK_MAP_SOURCE_TOKEN_FILE: /run/secrets/work_map_token
+    depends_on:
+      mailpit:
+        condition: service_healthy
+    ports:
+      - 127.0.0.1:${FIZZY_LOCAL_PORT:-3008}:80
+    volumes:
+      - ${FIZZY_LOCAL_STORAGE:?}:/rails/storage
+    labels:
+      la.handy.service: fizzy-local
+      la.handy.source-commit: ${FIZZY_CUSTOM_COMMIT:?}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1/up"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 20s
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  mailpit:
+    image: axllent/mailpit:v1.31.0
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "500"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - 127.0.0.1:${FIZZY_MAILPIT_PORT:-8026}:8025
+    volumes:
+      - ${FIZZY_LOCAL_MAIL:?}:/data
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+secrets:
+  fireworks_api_key:
+    file: ${FIZZY_FIREWORKS_API_KEY_FILE:?}
+  work_map_token:
+    file: ${FIZZY_WORK_MAP_TOKEN_FILE:?}

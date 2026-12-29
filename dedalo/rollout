@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Dédalo's rollout of Fizzy Custom: moves the source checkout
-# (~/src/fizzy-custom) to origin/main, so Dédalo reads the landed manifest and
-# prompt. It never builds, stops or starts the container: Handy's rollout owns
-# that until the hand-over at the top of dedalo.toml is done.
+# Dédalo's rollout of Fizzy Custom. It moves the source checkout
+# (~/src/fizzy-custom) to origin/main and then, only when this product owns the
+# deploy, makes the Fizzy of this machine serve that commit (bin/fizzy-local).
+#
+# dedalo/deploy-owner decides the second half. Without the mark the checkout
+# still advances, so Dédalo reads the landed manifest and prompt, and the
+# container is not touched. An invalid mark stops everything: nothing moves.
 #
 # ff-only, on main, over a clean tree. Anything else is a hand edit: it stops.
 # Dédalo passes the sha it tested in DEDALO_ROLLOUT_TARGET_ROOT (ADR-0037).
@@ -12,6 +15,7 @@ cd "$(dirname "$0")/.."
 die() { printf 'dedalo/rollout: %s\n' "$*" >&2; exit 1; }
 
 [[ ! -f .dedalo/work.json ]] || die "a card worktree is never rolled out"
+owner="$(dedalo/deploy-owner)" || die "the deploy-owner mark is not valid; nothing moved and nothing was deployed"
 branch="$(git symbolic-ref --quiet --short HEAD || true)"
 [[ "$branch" == main ]] || die "the checkout is on '${branch:-a detached HEAD}', not main; nothing moved"
 [[ -z "$(git status --porcelain --untracked-files=no)" ]] || die "the checkout has local changes; nothing moved"
@@ -22,4 +26,33 @@ target="${DEDALO_ROLLOUT_TARGET_ROOT-$(git rev-parse origin/main)}"   # set but 
 [[ "$target" =~ ^[0-9a-f]{40}$ ]] || die "the target is not a full sha; nothing moved"
 git merge-base --is-ancestor "$target" origin/main 2>/dev/null || die "$target is not on origin/main; nothing moved"
 git merge-base --is-ancestor "$target" HEAD || git merge --ff-only --quiet "$target"
-git rev-parse HEAD
+head="$(git rev-parse HEAD)"
+
+if [[ "$owner" != fizzy-custom ]]; then
+  echo "dedalo/rollout: the checkout is at ${head:0:9}; there is no deploy-owner mark, so another product deploys the Fizzy of this machine and the container was not touched"
+  exit 0
+fi
+
+# The same probe Dédalo reads for the channel. An unknown revision is a reason to
+# deploy: bin/fizzy-local refuses by itself when the instance is not the real one.
+served="$(dedalo/deployed-revision 2>/dev/null)" || served=""
+if [[ "$served" == "$head" ]]; then
+  echo "dedalo/rollout: the Fizzy of this machine already serves ${head:0:9}"
+  exit 0
+fi
+
+# A deploy stops the boards of every product for about a minute. Documents and
+# tests are not worth it: this is non_deployable of [channels.main] in dedalo.toml.
+if [[ -n "$served" ]] && git merge-base --is-ancestor "$served" "$head" 2>/dev/null; then
+  changed="$(git -c core.quotePath=false diff --name-only --no-renames "$served" "$head")"
+  if ! grep -qvE '\.md$|^test/|^\.github/' <<<"$changed"; then
+    echo "dedalo/rollout: the Fizzy of this machine serves ${served:0:9}; up to ${head:0:9} only documents and tests changed, so nothing was deployed"
+    exit 0
+  fi
+fi
+
+echo "dedalo/rollout: the Fizzy of this machine serves ${served:-an unknown revision}; deploying $head"
+# exec: at its deadline Dédalo sends SIGTERM to the group, waits 5 s for the process
+# it started and then kills the rest. That process must be the one that starts the
+# previous container again.
+exec bin/fizzy-local deploy

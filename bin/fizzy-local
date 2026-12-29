@@ -1,0 +1,280 @@
+#!/usr/bin/env bash
+# The Fizzy of this machine: the container that serves the boards of every
+# Dédalo product, built from this checkout. Guide: docs/fizzy-local.md.
+#
+# The compose project, the image, the label la.handy.source-commit, the ports and
+# the data root keep the names Handy gave them. A new name would be a second
+# container over the same database.
+#
+# An instance is its database plus the SECRET_KEY_BASE that signed its tokens.
+# An empty root also starts, answers 200 on /up and rejects every token with 401
+# (Handy #456). So `deploy` never creates an instance, and never moves the
+# container to another root.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd -P)"
+cd "$root"
+
+project=handy-fizzy-local
+data="${FIZZY_LOCAL_ROOT:-$HOME/.local/share/handy/fizzy}"
+backups="$data/backups"
+env_file="$data/production.env"
+smtp_env="$data/smtp.env"
+backups_kept=5
+export FIZZY_LOCAL_STORAGE="${FIZZY_LOCAL_STORAGE:-$data/storage}"
+export FIZZY_LOCAL_MAIL="$data/mail"
+export FIZZY_LOCAL_ENV_FILE="$env_file"
+export FIZZY_LOCAL_PORT="${FIZZY_LOCAL_PORT:-3008}"
+export FIZZY_MAILPIT_PORT="${FIZZY_MAILPIT_PORT:-8026}"
+tailscale_port="${FIZZY_TAILSCALE_PORT:-43008}"
+mailpit_tailscale_port="${FIZZY_MAILPIT_TAILSCALE_PORT:-48026}"
+credentials="${DEDALO_HOME:-$HOME/.dedalo}"
+export FIZZY_FIREWORKS_API_KEY_FILE="${FIZZY_FIREWORKS_API_KEY_FILE:-$credentials/fizzy-custom/credentials/fizzy-fireworks-api-key}"
+export FIZZY_WORK_MAP_TOKEN_FILE="${FIZZY_WORK_MAP_TOKEN_FILE:-$credentials/machine/credentials/work-map-token}"
+
+usage() {
+  cat <<'TEXT'
+usage: bin/fizzy-local <command>
+
+  deploy   Build this checkout, back up storage/, restart once, verify the revision
+  backup   Stop Fizzy briefly and archive storage/
+  status   Show the owner of the deploy, the revision, the containers and their health
+  logs     Follow the Fizzy log
+
+deploy and backup need the deploy-owner mark (dedalo/deploy-owner).
+TEXT
+}
+
+say() { printf 'fizzy-local: %s\n' "$*"; }
+die() { printf 'fizzy-local: %s\n' "$*" >&2; exit 1; }
+
+need() {
+  local tool
+  for tool in "$@"; do
+    command -v "$tool" >/dev/null 2>&1 || die "required command is unavailable: $tool"
+  done
+}
+
+# --- guards --------------------------------------------------------------------
+
+require_owner() {
+  local owner
+  owner="$(dedalo/deploy-owner)" || die "the deploy-owner mark is not valid; nothing was touched"
+  [[ "$owner" == fizzy-custom ]] || die "there is no deploy-owner mark in $data: another product deploys this Fizzy; nothing was touched"
+}
+
+require_instance() {
+  local file
+  for file in "$FIZZY_LOCAL_STORAGE/production.sqlite3" "$env_file"; do
+    [[ -s "$file" ]] || die "there is no instance in $data ($file is missing or empty); starting here would create an empty one that rejects every token"
+  done
+}
+
+# Sets `container` to the one Fizzy container, running or stopped; empty when
+# there is none. The storage it mounts names the instance this machine serves.
+require_same_instance() {
+  local mounted
+  container="$(docker ps --all --quiet \
+    --filter "label=com.docker.compose.project=$project" \
+    --filter label=com.docker.compose.service=fizzy)" || die "docker could not list the Fizzy container"
+  [[ -n "$container" ]] || return 0
+  [[ "$container" != *$'\n'* ]] || die "there is more than one Fizzy container; nothing was touched"
+  mounted="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/rails/storage"}}{{.Source}}{{end}}{{end}}' "$container")" ||
+    die "docker could not inspect the Fizzy container"
+  [[ "$mounted" == "$FIZZY_LOCAL_STORAGE" ]] ||
+    die "the Fizzy container serves ${mounted:-no storage}, not $FIZZY_LOCAL_STORAGE; nothing was touched"
+}
+
+# The image is built from the working tree, untracked files included.
+require_source() {
+  local head expected
+  [[ ! -f .dedalo/work.json ]] || die "a card worktree is never deployed"
+  [[ "$(git symbolic-ref --quiet --short HEAD || true)" == main ]] || die "the checkout is not on main"
+  [[ -z "$(git status --porcelain)" ]] || die "the checkout has local changes"
+  head="$(git rev-parse HEAD)"
+  expected="${DEDALO_ROLLOUT_TARGET_ROOT-$(git rev-parse origin/main)}"
+  [[ "$head" == "$expected" ]] || die "HEAD is $head, not the commit to deploy (${expected:-an empty pin})"
+  export FIZZY_CUSTOM_COMMIT="$head"
+}
+
+require_secret() {
+  local name="$1" file="$2"
+  [[ -f "$file" && ! -L "$file" && -O "$file" ]] || die "the credential $name is not installed at $file"
+  [[ "$(stat -c %a "$file")" == [46]00 ]] || die "the credential $name is readable by others; chmod 600 $file"
+  grep -q '[^[:space:]]' "$file" || die "the credential $name is empty at $file"
+}
+
+# One deploy or backup at a time: a second one would start Fizzy again in the
+# middle of the first one's archive.
+take_lock() {
+  exec 9>"$data/.fizzy-local.lock"
+  flock --nonblock 9 || die "another deploy or backup is running"
+}
+
+# --- steps ---------------------------------------------------------------------
+
+compose() {
+  docker compose --project-name "$project" --env-file /dev/null --file "$root/docker-compose.fizzy-local.yml" "$@"
+}
+
+tailnet_host() {
+  tailscale status --json | jq -er '.Self.DNSName | rtrimstr(".") | select(length > 0)'
+}
+
+http_code() {
+  curl --silent --output /dev/null --write-out '%{http_code}' --max-time 3 "$1" || true
+}
+
+wait_for_http() {
+  local label="$1" url="$2" attempts="$3"
+  while ((attempts-- > 0)); do
+    [[ "$(http_code "$url")" == 200 ]] && return 0
+    sleep 2
+  done
+  printf 'fizzy-local: %s did not answer 200 at %s\n' "$label" "$url" >&2
+  return 1
+}
+
+# Runs on any exit while Fizzy is stopped: a failed tar, a full disk, a compose
+# error, or the SIGTERM of Dédalo's deadline. The previous container still holds
+# the previous image, so starting it brings that version back; compose may have
+# replaced it already, and then the new one is started.
+#
+# setsid: five seconds after that SIGTERM Dédalo kills the whole process group, and
+# an interrupted `docker stop` can need more. The stop is repeated because the
+# daemon still finishes the first one, even after a start.
+restore_service() {
+  local code=$?
+  trap - EXIT
+  # shellcheck disable=SC2016
+  if [[ -z "$was_running" ]]; then
+    say "it did not finish; Fizzy was already stopped" >&2
+  elif setsid bash -c 'docker stop "$1" && docker start "$1"' _ "$container" >/dev/null 2>&1; then
+    say "it did not finish; the previous image was started again" >&2
+    [[ -z "$archive" ]] || rm -f "$archive" "$archive.sha256"
+  elif setsid bash -c 'docker start "$(docker ps --all --quiet --filter "label=com.docker.compose.project=$1" --filter label=com.docker.compose.service=fizzy)"' _ "$project" >/dev/null 2>&1; then
+    say "it did not finish; the new container was started and nobody checked it. Backup: ${archive:-the one before this image}" >&2
+  else
+    say "it did not finish and no container started: Fizzy is DOWN. Run: bin/fizzy-local status" >&2
+  fi
+  exit "$((code == 0 ? 1 : code))"
+}
+
+# Sets `was_running` and arms restore_service. The caller disarms it when Fizzy runs.
+expect_stop() {
+  archive=""
+  was_running=""
+  if [[ -n "$container" && "$(docker inspect --format '{{.State.Running}}' "$container")" == true ]]; then was_running=1; fi
+  trap restore_service EXIT
+}
+
+# Stops Fizzy and archives storage/ while nothing writes to it.
+archive_storage() {
+  mkdir -p "$backups"
+  archive="$backups/$1-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+  [[ -z "$was_running" ]] || docker stop "$container" >/dev/null
+  (
+    umask 077
+    tar -czf "$archive" -C "$(dirname "$FIZZY_LOCAL_STORAGE")" "$(basename "$FIZZY_LOCAL_STORAGE")"
+    sha256sum "$archive" >"$archive.sha256"
+  )
+}
+
+# Each archive is the whole storage. Those of `backup` are never pruned.
+prune_deploy_backups() {
+  local archives=("$backups"/fizzy-deploy-*.tar.gz) old
+  ((${#archives[@]} > backups_kept)) || return 0
+  for old in "${archives[@]:0:${#archives[@]}-backups_kept}"; do
+    rm -f "$old" "$old.sha256"
+  done
+}
+
+# --- commands ------------------------------------------------------------------
+
+cmd_deploy() {
+  local host served current=""
+  need docker git jq tailscale curl flock tar sha256sum
+  require_owner
+  require_instance
+  require_same_instance
+  require_source
+  require_secret fizzy-fireworks-api-key "$FIZZY_FIREWORKS_API_KEY_FILE"
+  require_secret work-map-token "$FIZZY_WORK_MAP_TOKEN_FILE"
+  take_lock
+  host="$(tailnet_host)" || die "Tailscale did not report the name of this machine"
+  export FIZZY_PUBLIC_URL="https://$host:$tailscale_port"
+  # The outgoing mail. compose reads these as substitutions, because its
+  # `environment:` wins over production.env. Without the file, mail goes to Mailpit.
+  if [[ -r "$smtp_env" ]]; then
+    set -a
+    # shellcheck source=/dev/null
+    . "$smtp_env"
+    set +a
+  fi
+  mkdir -p "$FIZZY_LOCAL_MAIL"
+
+  compose build fizzy          # the old container still serves
+  # A retry of a commit whose container already exists takes no backup. The one to
+  # keep is older than that image; a new one every 30 minutes would prune it.
+  [[ -z "$container" ]] || current="$(docker inspect --format '{{index .Config.Labels "la.handy.source-commit"}}' "$container")"
+  expect_stop
+  if [[ "$current" == "$FIZZY_CUSTOM_COMMIT" ]]; then
+    compose up --detach --force-recreate
+  else
+    archive_storage fizzy-deploy
+    compose up --detach
+  fi
+  trap - EXIT
+
+  tailscale serve --bg --https="$tailscale_port" "http://127.0.0.1:$FIZZY_LOCAL_PORT" >/dev/null
+  tailscale serve --bg --https="$mailpit_tailscale_port" "http://127.0.0.1:$FIZZY_MAILPIT_PORT" >/dev/null
+  wait_for_http Fizzy "http://127.0.0.1:$FIZZY_LOCAL_PORT/up" 60 || die "the new image does not answer. Backup: ${archive:-the one before this image}"
+  wait_for_http Mailpit "http://127.0.0.1:$FIZZY_MAILPIT_PORT/readyz" 10
+  wait_for_http "Fizzy through Tailscale" "$FIZZY_PUBLIC_URL/up" 10
+
+  served="$(dedalo/deployed-revision)" || die "the new container does not report its revision"
+  [[ "$served" == "$FIZZY_CUSTOM_COMMIT" ]] || die "the container serves $served, not $FIZZY_CUSTOM_COMMIT"
+  prune_deploy_backups
+  say "deployed $served (backup: ${archive:-none, the container already had this commit})"
+}
+
+cmd_backup() {
+  need docker curl flock tar sha256sum
+  require_owner
+  require_instance
+  require_same_instance
+  take_lock
+  expect_stop
+  archive_storage fizzy
+  trap - EXIT
+  if [[ -n "$was_running" ]]; then
+    docker start "$container" >/dev/null || die "the backup is done but Fizzy did not start: it is DOWN. Run: docker start $container"
+    wait_for_http Fizzy "http://127.0.0.1:$FIZZY_LOCAL_PORT/up" 60
+  fi
+  say "backup: $archive"
+}
+
+cmd_status() {
+  need docker curl
+  printf 'deploy owner: %s\n' "$(dedalo/deploy-owner 2>&1 || true)"
+  printf 'revision:     %s\n' "$(dedalo/deployed-revision 2>&1 | head -1 || true)"
+  printf 'Fizzy /up:    %s\n' "$(http_code "http://127.0.0.1:$FIZZY_LOCAL_PORT/up")"
+  printf 'Mailpit:      %s\n' "$(http_code "http://127.0.0.1:$FIZZY_MAILPIT_PORT/readyz")"
+  docker ps --all --filter "label=com.docker.compose.project=$project" --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+}
+
+cmd_logs() {
+  need docker
+  require_same_instance
+  [[ -n "$container" ]] || die "there is no Fizzy container"
+  exec docker logs --follow --tail 200 "$container"
+}
+
+case "${1:-}" in
+  deploy) cmd_deploy ;;
+  backup) cmd_backup ;;
+  status) cmd_status ;;
+  logs) cmd_logs ;;
+  -h | --help | help) usage ;;
+  *) usage >&2; exit 64 ;;
+esac

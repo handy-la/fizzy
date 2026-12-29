@@ -16,9 +16,19 @@ Default branch: `main`
 
 Self-hosted deploys run Kamal against `config/deploy.yml` — see `docs/kamal-deployment.md`.
 
-## Poly-repo shells
+El Fizzy de la caja no usa Kamal: `dedalo/rollout` llama a `bin/fizzy-local deploy`,
+sólo si la marca `deploy-owner` de la raíz de datos dice `fizzy-custom`. Sin la
+marca, Handy lo despliega. No escribas ni borres la marca, y no cambies el proyecto
+de Compose, la imagen, la etiqueta ni los puertos: un nombre nuevo crea un segundo
+contenedor sobre la misma base. Contrato, relevo y tiempos: `docs/fizzy-local.md`.
 
-The Handy poly-repo may enter this checkout with RVM already active. `bin/setup`
+Un script que Dédalo corre en el checkout fuente no puede usar el Ruby de mise: ahí
+nadie confió en `.mise.toml` y el shim se niega a arrancar. Usa bash o
+`/usr/bin/ruby`. Ejemplo: `docs/fizzy-upstream-monitor.md`.
+
+## Shells with another Ruby
+
+A shell may enter this checkout with RVM already active. `bin/setup`
 clears inherited Ruby/Bundler variables and `bin/dev` re-enters through the Ruby
 pinned by mise. Do not remove that boundary: mixing RVM native extensions with
 the mise Ruby fails later as an unrelated OpenSSL or psych activation error.
@@ -39,9 +49,8 @@ seleccionado por mise. Evidencia: `docs/test-audits/handy-933.md`.
 Este fork es una herramienta interna de Handy, sin exposición a internet. No
 hagas mejoras de seguridad aquí: se hacen en el Fizzy original (basecamp/fizzy)
 y llegan al fork con sus actualizaciones. La auditoría semanal de seguridad no
-escanea este repositorio (`EXCLUDED_REPOSITORIES` en `bin/security-audit` del
-workspace, Handy #1206). Un hallazgo de seguridad sobre el fork no se trabaja
-en una tarjeta de Handy. Un fallo funcional sí.
+escanea este repositorio (Handy #1206). Un hallazgo de seguridad sobre el fork no
+se trabaja en una tarjeta de este producto. Un fallo funcional sí.
 
 ## SaaS mode
 

@@ -120,8 +120,8 @@ Hoy Dédalo no tiene la ruta de lectura: la pide
 `WORK_MAP_SOURCE_URL` el mapa ya funciona con los datos de Fizzy y dice
 «fuente no configurada». Cuando la ruta esté instalada:
 
-1. Pon `WORK_MAP_SOURCE_URL` en el archivo de entorno del Fizzy local
-   (`FIZZY_LOCAL_ENV_FILE` en `docker-compose.fizzy-local.yml` del workspace).
+1. Pon `WORK_MAP_SOURCE_URL` en el entorno del servicio `fizzy` de
+   `docker-compose.fizzy-local.yml` ([fizzy-local.md](fizzy-local.md)).
 2. Monta el token como secreto del contenedor y pon su ruta en
    `WORK_MAP_SOURCE_TOKEN_FILE`. Nunca pongas el token en el archivo de entorno.
 3. Abre el mapa y confirma la marca «Ejecución de Dédalo generada …» y la
