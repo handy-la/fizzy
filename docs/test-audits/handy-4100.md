@@ -234,6 +234,66 @@ RED con el helper de la base: `Selenium::WebDriver::Error::UnknownError: …
 Node with given id does not belong to the document` en los tres casos de
 lectura.
 
+## 10. Segundo merge: basecamp/fizzy b666f2b5c (9 commits más)
+
+Upstream avanzó mientras la tarjeta esperaba la aprobación. El merge
+`Sincroniza el fork con basecamp/fizzy (b666f2b5c)` se aplica sobre la ficha
+`2869fc3f1` sin conflictos. Base RED: exportación de `2869fc3f1` con los
+archivos de prueba finales copiados encima (`git archive`, Ruby 4.0.10 de
+mise, `PARALLEL_WORKERS=1`).
+
+### 10a. Menús de filtro con lo elegido primero (upstream #3431)
+
+Casos de `test/system/filter_dropdown_test.rb`: `selected items are listed
+first in every dropdown` y `changing the selection sorts the options again`.
+
+1. **Contrato:** en los menús de tablero, etiqueta, asignado, creador y
+   cerrador, la opción exclusiva va primero, después lo elegido y después lo
+   demás en su orden original; el orden se recalcula al cambiar la selección.
+2. **Regresión:** quitar `#sortItems` de `multi_selection_combobox_controller.js`.
+3. **Cobertura:** ninguna prueba previa revisaba el orden de las opciones.
+4. **Seam:** ninguno nuevo; la prueba usa la pantalla real.
+
+**RED en la base:** 2 fallos. `selected items…` espera `["Private board",
+"Writebook"]` y recibe `["Writebook", "Private board"]`; `changing the
+selection…` falla en la misma comparación (línea 28). En el merge: 2 pruebas,
+0 fallos.
+
+### 10b. Adjuntos de Action Text en JSON (upstream #3430, Rails e74ea732)
+
+Casos de `test/lib/rails_ext/action_text_content_attachment_render_by_path_test.rb`:
+`renders the nested content in a JSON request` (nuevo) y `the upstream
+implementation this patch replaces still needs replacing` (cambiado).
+
+1. **Contrato:** el contenido anidado sale como HTML aunque la petición sea
+   JSON; la prueba guardia avisa cuando Rails ya no necesita el parche.
+2. **Regresión:** quitar `formats: :html` del parche; para la guardia,
+   conservar la versión anterior que espera `NoMethodError`.
+3. **Cobertura:** la prueba anterior cubría sólo la petición sin formato.
+4. **Seam:** `in_json_request` es un helper privado de la prueba; el parche
+   es productivo.
+
+Las dos pasan en la base porque el parche ya pedía HTML. **RED por mutación**
+sobre el árbol del merge: sin `formats: :html`, el caso nuevo da `ERROR
+ActionView::MissingTemplate … formats: [:json]`; la guardia anterior en el
+Rails nuevo falla con «NoMethodError expected but nothing was raised», que es
+por qué upstream la cambió. Con el árbol del merge: 3 pruebas, 0 fallos.
+
+### 10c. Client-Ip en SaaS (upstream, `ef2ebd72b`) — excepción RED explícita
+
+Caso de `saas/test/lib/true_client_ip_test.rb`: `True-Client-IP decides the
+remote IP over a client-sent Client-Ip header`.
+
+1. **Contrato:** con True-Client-IP presente, un Client-Ip que manda el
+   cliente no cambia la IP remota ni produce `IpSpoofAttackError`.
+2. **Regresión:** quitar `env.delete("HTTP_CLIENT_IP")`.
+3. **Cobertura:** la prueba previa cubría sólo `Forwarded`.
+4. **Seam:** `TrackTrueClientIp` es productivo en el engine SaaS.
+
+**Excepción RED.** El mismo impedimento de la sección 8: la variante SaaS
+necesita `queenbee-plugin`, que esta máquina no tiene. El fork de Handy corre
+sin SaaS. Validación alternativa: el CI SaaS de upstream.
+
 ## Pruebas de sistema inestables (fuera del alcance)
 
 `bin/rails test:system` (un worker) en el merge: 171 pruebas, 1 fallo y 7
@@ -247,3 +307,7 @@ sigue, así que no viene del helper nuevo.
 
 `bin/rubocop`, `script/check_agents_docs`, `bin/bundle-drift check` y
 `bin/brakeman` no tienen observaciones.
+
+Después del segundo merge: `bin/rails test` da 3685 pruebas, 0 fallos y
+0 errores (5 omitidas); rubocop (1252 archivos), `check_agents_docs`,
+`bundle-drift check` y brakeman siguen sin observaciones.
