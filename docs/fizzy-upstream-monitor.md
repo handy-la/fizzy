@@ -27,3 +27,44 @@ completa está en [fizzy-local.md](fizzy-local.md).
 bin/fizzy-upstream-monitor pending              # lo que falta hoy; no necesita la marca
 dedalo --product fizzy-custom monitor run fizzy-upstream --dry-run
 ```
+
+## Relevo desde Handy
+
+El monitor de Handy y éste consultan los mismos dos repositorios y nombran un lote
+igual. **Git es el único cursor**: un commit que ya está en `origin/main` no vuelve, y
+uno que falta sigue pendiente aunque nadie sondee. No se copia ningún registro.
+
+| | Handy (origen) | Fizzy Custom (destino) |
+|---|---|---|
+| Identidad del lote | `upstream-<12 hex del commit más viejo que falta>` | igual |
+| Clave de la tarjeta | `mon-fizzy-upstream-<huella>-g1` | igual |
+| Marca en la tarjeta | `dedalo:handy:<clave>` | `dedalo:fizzy-custom:<clave>` |
+| Dónde busca antes de crear | su tablero | su tablero |
+| Ledger, cursor y reservas | `~/.dedalo/handy/monitors/fizzy-upstream/` | `~/.dedalo/fizzy-custom/monitors/fizzy-upstream/` |
+| Cuándo produce | siempre que su manifiesto lo declara | sólo con la marca `deploy-owner` |
+
+La marca y el tablero cambian con el producto, así que **ninguno ve la tarjeta del
+otro**. Lo que evita dos tarjetas del mismo lote es el orden:
+
+1. **Integra los lotes de Handy.** Ninguna tarjeta `fizzy-upstream` de Handy puede
+   seguir sin integrar, tampoco una cerrada o pospuesta. Su merge conserva los
+   commits de upstream: un squash los haría volver.
+2. **Handy retira su monitor** y ese manifiesto está instalado:
+   `dedalo --product handy monitor status` ya no lo nombra. Su monitor no lee la marca.
+   Si Handy abrió otra tarjeta mientras tanto, vuelve al paso 1.
+3. **Una persona escribe la marca** ([fizzy-local.md](fizzy-local.md)). Entre 2 y 3
+   nadie produce y nada se pierde: `bin/fizzy-upstream-monitor pending` lo muestra.
+4. **Sondea una vez**, primero con `--dry-run`:
+   `dedalo --product fizzy-custom monitor run fizzy-upstream --once`. Un sondeo sin la
+   marca también gasta la cadencia: sin `--once`, el primero útil tarda hasta siete días.
+5. Comprueba con `monitor status`: una tarjeta en el tablero Fizzy Custom si falta
+   algo, ninguna si no.
+
+No borres ni copies `state.json`, `pending/` ni `work/pending-create/` de ningún
+producto. Tampoco cambies el nombre del monitor: es parte de la clave. Si una creación
+queda sin respuesta, repite el sondeo: Dédalo encuentra la tarjeta y no crea otra.
+
+La reversa sigue el mismo orden: integra las tarjetas de Fizzy Custom, borra la marca y
+después Handy declara su monitor.
+
+Evidencia: [test-audits/fizzy-custom-4112.md](test-audits/fizzy-custom-4112.md).

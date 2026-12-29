@@ -28,10 +28,14 @@ Orden del relevo. Cada paso necesita el anterior:
    comando, a una tarjeta ni a este repositorio.
 2. Handy quita de su manifiesto el canal, el job de CI, el monitor y el repo.
    Ese cambio debe estar instalado en esta máquina.
+   Antes, cada tarjeta de Handy que integra upstream debe estar integrada: el monitor
+   de este producto no la ve y abriría otra. Orden y comprobaciones:
+   [fizzy-upstream-monitor.md](fizzy-upstream-monitor.md#relevo-desde-handy).
 3. Una persona escribe la marca:
    `echo fizzy-custom > ~/.local/share/handy/fizzy/deploy-owner`.
 4. El siguiente rollout de este producto despliega si hay un commit nuevo.
    Compruébalo con `bin/fizzy-local status`.
+   El monitor de upstream necesita además un sondeo con `--once`.
 5. Handy conserva su copia de `fizzy-fireworks-api-key` hasta ese primer
    despliegue: el contenedor actual todavía monta el archivo de Handy.
 

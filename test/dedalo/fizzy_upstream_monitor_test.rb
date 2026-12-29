@@ -82,6 +82,31 @@ class FizzyUpstreamMonitorTest < ActiveSupport::TestCase
     assert_equal [ missing ], collect["findings"].sole["commits"]
   end
 
+  # Handy's monitor and this one name a lot by the same id, and git is the only cursor:
+  # what landed before the hand-over never comes back, and what came later is never lost.
+  test "after the lot of the previous producer lands, only later commits are a finding" do
+    landed = [ commit("first"), commit("second") ]
+    lot = collect["findings"].sole
+    land landed.last
+    later = [ commit("third"), commit("fourth") ]
+
+    finding = collect["findings"].sole
+
+    assert_equal "upstream-#{landed.first[0, 12]}", lot["id"]
+    assert_equal "upstream-#{later.first[0, 12]}", finding["id"]
+    assert_equal later, finding["commits"]
+  end
+
+  test "the polls without the mark hide nothing from the first poll with it" do
+    (@box / "deploy-owner").delete
+    missing = commit("arrived during the pause")
+    answer = collect
+    mark "fizzy-custom\n"
+
+    assert_nil answer["cursor"]
+    assert_equal [ missing ], collect("cursor" => answer["cursor"], "baseline" => false)["findings"].sole["commits"]
+  end
+
   test "an upstream that cannot be read is a failure of the monitor" do
     @env["FIZZY_UPSTREAM_URL"] = (@box / "missing").to_s
 
@@ -133,6 +158,15 @@ class FizzyUpstreamMonitorTest < ActiveSupport::TestCase
 
     def mark(content)
       (@box / "deploy-owner").write content
+    end
+
+    # What a sync card does: our own commit, and upstream merged on top of it.
+    def land(sha)
+      fork = @box / "fork"
+      git "commit", "--quiet", "--allow-empty", "--message", "our own change", dir: fork
+      git "fetch", "--quiet", (@box / "upstream").to_s, "main", dir: fork
+      git "merge", "--quiet", "--no-ff", "--message", "sync", sha, dir: fork
+      git "push", "--quiet", "origin", "HEAD:main", dir: fork
     end
 
     # A commit with its own content, so that a cherry-pick of it is not empty.
