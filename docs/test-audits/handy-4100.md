@@ -18,10 +18,26 @@ con los archivos de prueba finales del merge copiados encima. El helper
 Ruby 4.0.10 de mise, base de prueba nueva (`db:create db:schema:load`):
 
 ```bash
-SAAS=false BUNDLE_GEMFILE=Gemfile PARALLEL_WORKERS=1 bin/rails test <los 16 archivos de test/ del diff>
+SAAS=false BUNDLE_GEMFILE=Gemfile PARALLEL_WORKERS=1 bin/rails test \
+  test/controllers/account/imports_controller_test.rb \
+  test/controllers/cards/comments/reactions_controller_test.rb \
+  test/controllers/cards/comments_controller_test.rb \
+  test/controllers/cards/reactions_controller_test.rb \
+  test/controllers/cards_controller_test.rb \
+  test/controllers/rendering_version_test.rb \
+  test/controllers/searches_controller_test.rb \
+  test/controllers/tags_controller_test.rb \
+  test/controllers/users_controller_test.rb \
+  test/helpers/rich_text_style_sanitization_test.rb \
+  test/models/active_search/store_adapters/mysql_sharded_test.rb \
+  test/models/reaction_test.rb \
+  test/models/search_test.rb \
+  test/models/storage/no_reuse_test.rb \
+  test/system/replaced_document_retry_test.rb
 ```
 
-Resultado en la base: exit 1, 216 pruebas, 11 fallos y 21 errores. Cada
+Son los 15 archivos de `test/` del diff; el de `saas/test/` (sección 8) no
+corre sin SaaS. Resultado en la base: exit 1, 216 pruebas, 11 fallos y 21 errores. Cada
 sección cita el fallo de sus casos. El mismo comando en el merge pasa; la
 suite completa `bin/rails test` también pasa (3658 pruebas, 0 fallos).
 
@@ -237,10 +253,48 @@ lectura.
 ## 10. Segundo merge: basecamp/fizzy b666f2b5c (9 commits más)
 
 Upstream avanzó mientras la tarjeta esperaba la aprobación. El merge
-`Sincroniza el fork con basecamp/fizzy (b666f2b5c)` se aplica sobre la ficha
-`2869fc3f1` sin conflictos. Base RED: exportación de `2869fc3f1` con los
-archivos de prueba finales copiados encima (`git archive`, Ruby 4.0.10 de
-mise, `PARALLEL_WORKERS=1`).
+`82920db8c0ee165e7d029d5acdaa99bd81ad0876` (`Sincroniza el fork con
+basecamp/fizzy (b666f2b5c)`) se aplica sobre la ficha
+`2869fc3f1d11868d3170272c2d80e2edaf62d989` sin conflictos.
+
+Esos dos SHA son anteriores al rebase sobre `origin/main`
+`379de6f89` (Fizzy Custom 4109 y 4112). Sus equivalentes después del rebase
+son `9b317233ee69049594688c8005f11b9076695d54` (merge) y
+`16e98ef7239771c9aa4b1bf6c8253a612bb06a4b` (ficha). El rebase no cambió los
+blobs de las dos pruebas, del parche de Action Text ni de
+`multi_selection_combobox_controller.js` (comparados con `git rev-parse
+<sha>:<archivo>`), así que la evidencia RED sigue valiendo.
+
+Directorios y comandos (Ruby 4.0.10 de mise, sin variables de Ruby o Bundler
+heredadas):
+
+```bash
+# Base RED: exportación aislada de la ficha anterior, con las pruebas finales encima.
+git archive 2869fc3f1d11868d3170272c2d80e2edaf62d989 | tar -x -C "$RED_BASE"
+for f in test/lib/rails_ext/action_text_content_attachment_render_by_path_test.rb \
+         test/system/filter_dropdown_test.rb saas/test/lib/true_client_ip_test.rb; do
+  git show 82920db8c0ee165e7d029d5acdaa99bd81ad0876:$f > "$RED_BASE/$f"
+done
+cd "$RED_BASE" && bundle install && PARALLEL_WORKERS=1 bin/rails test \
+  test/lib/rails_ext/action_text_content_attachment_render_by_path_test.rb \
+  test/system/filter_dropdown_test.rb
+# exit 1: 5 pruebas, 2 fallos (los dos de filter_dropdown), 0 errores
+
+# GREEN: el checkout de fizzy-custom en 82920db8c, mismo comando.
+# exit 0: 5 pruebas, 14 aserciones, 0 fallos, 0 errores
+
+# Mutaciones sobre una exportación aislada de 82920db8c ("$RED_MERGE"):
+cd "$RED_MERGE"
+# A: el parche sin formats: :html
+sed -i 's/, formats: :html, locals/, locals/' lib/rails_ext/action_text_content_attachment_render_by_path.rb
+bin/rails test test/lib/rails_ext/action_text_content_attachment_render_by_path_test.rb
+# exit 1: 3 pruebas, 1 error (ActionView::MissingTemplate, formats: [:json])
+# B: parche restaurado y la prueba guardia anterior (de 2869fc3f1) en el Rails nuevo
+git show 2869fc3f1d11868d3170272c2d80e2edaf62d989:test/lib/rails_ext/action_text_content_attachment_render_by_path_test.rb \
+  > test/lib/rails_ext/action_text_content_attachment_render_by_path_test.rb
+bin/rails test test/lib/rails_ext/action_text_content_attachment_render_by_path_test.rb
+# exit 1: 2 pruebas, 1 fallo («NoMethodError expected but nothing was raised»)
+```
 
 ### 10a. Menús de filtro con lo elegido primero (upstream #3431)
 
@@ -311,3 +365,8 @@ sigue, así que no viene del helper nuevo.
 Después del segundo merge: `bin/rails test` da 3685 pruebas, 0 fallos y
 0 errores (5 omitidas); rubocop (1252 archivos), `check_agents_docs`,
 `bundle-drift check` y brakeman siguen sin observaciones.
+
+Después del rebase sobre `379de6f89`: `bin/rails test` da 3737 pruebas,
+0 fallos y 0 errores (5 omitidas); `filter_dropdown_test.rb` y
+`subscription_usages_test.rb` pasan (7 pruebas); rubocop (1266 archivos),
+`bundle-drift check` y `check_agents_docs` sin observaciones.
