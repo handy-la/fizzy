@@ -7,6 +7,15 @@ class AiSuggestionSystemTest < ApplicationSystemTestCase
     @card.update!(description: Array.new(80, "Contexto de la tarjeta.").join("\n\n"))
   end
 
+  # Capybara's ChromeDriver#reset! clears cookies and localStorage after
+  # navigating to about:blank, leaving sessionStorage for the app origin intact
+  # across tests in the shared tab. Clear ai-suggestion:* keys before reset.
+  def before_teardown
+    super
+  ensure
+    clear_suggestion_storage
+  end
+
   test "title is suggested after typing stops and saved as an editable draft" do
     draft = boards(:writebook).cards.create!(status: :drafted, creator: users(:david))
     visit card_draft_url(draft)
@@ -469,6 +478,16 @@ class AiSuggestionSystemTest < ApplicationSystemTestCase
   end
 
   private
+    def clear_suggestion_storage
+      page.execute_script(<<~JS)
+        if (window.location.origin !== "null") {
+          for (const key of Object.keys(sessionStorage)) {
+            if (key.startsWith("ai-suggestion:")) sessionStorage.removeItem(key)
+          }
+        }
+      JS
+    end
+
     def control_suggestions
       page.execute_script(<<~JS)
         window.suggestionRequests = []
