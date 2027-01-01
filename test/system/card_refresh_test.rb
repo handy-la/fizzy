@@ -65,6 +65,25 @@ class CardRefreshTest < ApplicationSystemTestCase
     assert_text "Description updated elsewhere"
   end
 
+  test "a refresh from a recent request does not cancel an external refresh" do
+    visit card_url(@card)
+    wait_for_cable_subscriptions
+
+    @card.update!(title: "Retitled elsewhere")
+
+    page.evaluate_async_script(<<~JS)
+      const done = arguments[0]
+      Turbo.fetch(window.location.href).then(() => {
+        const recentRequestId = Array.from(Turbo.session.recentRequests).at(-1)
+        Turbo.renderStreamMessage('<turbo-stream action="refresh"></turbo-stream>')
+        Turbo.renderStreamMessage(`<turbo-stream action="refresh" request-id="${recentRequestId}"></turbo-stream>`)
+        done()
+      })
+    JS
+
+    assert_selector "h1", text: "Retitled elsewhere", wait: 5
+  end
+
   private
     def update_card_elsewhere
       wait_for_cable_subscriptions

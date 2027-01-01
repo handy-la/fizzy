@@ -13,6 +13,7 @@ class CardStageNavigationTest < ApplicationSystemTestCase
     find(".card__quick-done").click
 
     assert_selector ".approval-toast"
+    wait_for_cable_subscriptions
 
     # A real card refresh must not discard the next-card action.
     Current.user = users(:kevin)
@@ -68,4 +69,11 @@ class CardStageNavigationTest < ApplicationSystemTestCase
       assert_text cards(:layout).title
     end
   end
+
+  private
+    # A broadcast sent before the page's subscriptions are confirmed is lost.
+    def wait_for_cable_subscriptions
+      assert_selector "turbo-cable-stream-source[connected]", visible: :all
+      assert_no_selector "turbo-cable-stream-source:not([connected])", visible: :all
+    end
 end
