@@ -11,13 +11,12 @@ const TICK = 15_000
 // minutes is marked: expired evidence must not stay on screen as current.
 export default class extends Controller {
   static targets = [ "loading" ]
-  static values = { optional: Boolean, url: String }
+  static values = { url: String }
 
   #timer
   #retry
 
   connect() {
-    // On the element, not here: a permanent frame reconnects on every visit.
     this.element.dataset.loadedAt ||= Date.now()
     this.tick = this.tick.bind(this)
     this.#timer = setInterval(this.tick, TICK)
@@ -60,11 +59,7 @@ export default class extends Controller {
     const { status } = event.detail.response
     event.preventDefault()
 
-    if (status >= 500 || status === 429) {
-      return
-    } else if (this.optionalValue) {
-      this.element.replaceChildren()
-    } else {
+    if (status < 500 && status !== 429) {
       Turbo.visit(window.location.href, { action: "replace" })
     }
   }

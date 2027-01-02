@@ -5,95 +5,6 @@
     --svg: url("activity.svg ");
   }
 
-  /* Encabezado: indicador fijo y, a su lado, los tableros con scroll. */
-  .header__menu-end {
-    align-items: center;
-    display: flex;
-    flex: 1 1 0;
-    gap: var(--inline-space);
-    min-inline-size: 0;
-  }
-
-  .usage-indicator-frame {
-    display: contents;
-  }
-
-  .usage-indicator {
-    align-items: center;
-    background: var(--color-ink-lightest);
-    border: 1px solid var(--color-ink-lighter);
-    border-radius: 99rem;
-    color: var(--color-ink-darker);
-    display: inline-flex;
-    flex: 0 1 auto;
-    font-size: var(--text-x-small);
-    font-weight: 600;
-    gap: 0.45em;
-    line-height: 1.25;
-    max-inline-size: 52ch;
-    min-inline-size: 0;
-    padding: 0.3em 0.85em;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-
-  .usage-indicator:hover {
-    background: var(--color-ink-lighter);
-  }
-
-  .usage-indicator__text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* «y N más» nunca se recorta */
-  .usage-indicator__more {
-    flex: none;
-  }
-
-  .usage-indicator--exhausted {
-    background: oklch(var(--lch-red-lightest));
-    border-color: var(--color-negative);
-    color: oklch(var(--lch-red-darker));
-  }
-
-  .usage-indicator--exhausted:hover {
-    background: oklch(var(--lch-red-lightest));
-    border-color: oklch(var(--lch-red-darker));
-  }
-
-  .usage-indicator--unread {
-    background: transparent;
-    border-color: var(--color-ink-medium);
-    border-style: dashed;
-  }
-
-  @media (max-width: 639px) {
-    .header__menu-end {
-      display: contents;
-    }
-
-    .usage-indicator {
-      align-items: flex-start;
-      border-radius: 1em;
-      max-inline-size: calc(100% - 1.5em);
-      order: -1;
-      padding: 0.45em 1em;
-      text-align: start;
-      white-space: normal;
-    }
-
-    .usage-indicator .icon {
-      margin-block-start: 0.12em;
-    }
-
-    .usage-indicator__text {
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      display: -webkit-box;
-    }
-  }
-
   .usage {
     display: flex;
     flex-direction: column;
@@ -593,13 +504,5 @@
 
   [data-outdated] .usage-when-outdated {
     display: revert;
-  }
-
-  [data-outdated] .usage-until-outdated {
-    display: none;
-  }
-
-  [data-outdated] a.usage-when-outdated {
-    display: inline-flex;
   }
 }

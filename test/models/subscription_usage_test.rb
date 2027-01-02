@@ -103,7 +103,7 @@ class SubscriptionUsageTest < ActiveSupport::TestCase
       usage_subscription("codex"))
 
     assert_equal %w[ claude-default claude-segunda codex-default agy-default ], report.subscriptions.map(&:id)
-    assert_equal [ "claude-segunda" ], report.exhausted.map(&:id)
+    assert_equal [ "claude-segunda" ], report.subscriptions.select(&:exhausted?).map(&:id)
     assert_equal 80, report.find("claude-default").binding_window.remaining_percent
     assert report.shared_provider?(report.find("claude-default"))
     assert_not report.shared_provider?(report.find("codex-default"))

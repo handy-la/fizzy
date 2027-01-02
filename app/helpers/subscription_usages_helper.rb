@@ -35,7 +35,6 @@ module SubscriptionUsagesHelper
   USAGE_WINDOW_UNITS = { "m" => %w[ minuto minutos ], "h" => %w[ hora horas ], "d" => %w[ día días ] }.freeze
   USAGE_DAYS = %w[ dom lun mar mié jue vie sáb ].freeze
   USAGE_MONTHS = %w[ ene feb mar abr may jun jul ago sep oct nov dic ].freeze
-  USAGE_INDICATOR_NAMES = 2
 
   def usage_name(report, subscription)
     name = SubscriptionUsage::PROVIDERS.fetch(subscription.provider)
@@ -44,10 +43,6 @@ module SubscriptionUsagesHelper
     else
       name
     end
-  end
-
-  def usage_names(report, subscriptions)
-    subscriptions.map { |subscription| usage_name(report, subscription) }
   end
 
   def usage_window_name(window)

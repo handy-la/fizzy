@@ -6,12 +6,9 @@
     <% end %>
   </div>
   <%= render "my/menu" %>
-  <div class="header__menu-end">
-    <%= render "subscription_usages/indicator_frame" if Current.user.admin? %>
-    <div class="header__board-links header__board-links--end hide-on-native">
-      <% end_boards.each do |board| %>
-        <%= header_board_link board %>
-      <% end %>
-    </div>
+  <div class="header__board-links header__board-links--end hide-on-native">
+    <% end_boards.each do |board| %>
+      <%= header_board_link board %>
+    <% end %>
   </div>
 </div>

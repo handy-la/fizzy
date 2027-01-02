@@ -1,8 +1,0 @@
-<%# Permanent, so a visit neither blinks nor asks again: it reads itself every minute. %>
-<%= turbo_frame_tag "usage_indicator_#{Current.user.id}", src: subscription_usages_indicator_path, target: "_top", class: "usage-indicator-frame hide-on-native",
-      data: { turbo_permanent: true, controller: "usage-refresh", usage_refresh_optional_value: true,
-        action: "turbo:frame-load->usage-refresh#loaded turbo:frame-missing->usage-refresh#missing" } do %>
-  <%= link_to subscription_usages_path, class: "usage-indicator", "aria-label": "Uso por suscripción: leyendo" do %>
-    <%= icon_tag "activity" %><span class="usage-indicator__text">Uso</span>
-  <% end %>
-<% end %>

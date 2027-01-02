@@ -1,8 +1,12 @@
 # Uso por suscripción (Fizzy Custom #4109)
 
 `/{cuenta}/subscription_usages` muestra cuánto uso queda en cada suscripción de
-Claude, Codex y AGY de esta máquina. Un indicador en la navegación nombra las
-que tienen un agotamiento confirmado. Es una vista de sólo lectura.
+Claude, Codex y AGY de esta máquina. Se abre sólo desde
+el menú principal. Es una vista de sólo lectura.
+
+La barra de tableros tuvo un indicador que nombraba las suscripciones agotadas.
+Se quitó a petición de la persona (Fizzy Custom #4194): un agotamiento se ve
+sólo en esta página.
 
 ## Fuentes y autoridad
 
@@ -76,9 +80,8 @@ entero y se cuenta; nunca se repara. Un sobre con otro esquema se rechaza.
 ## Permisos
 
 Sólo los dueños y los administradores de la cuenta. El servidor lo comprueba en
-las tres rutas (resumen, detalle e indicador): un miembro recibe 403 con la
-página «Sin permiso», y su navegación no lleva el indicador ni la entrada del
-menú. Es el valor que se anunció en la tarjeta: el uso es de las suscripciones de la máquina,
+las dos rutas (resumen y detalle): un miembro recibe 403 con la
+página «Sin permiso», y su menú no lleva la entrada. Es el valor que se anunció en la tarjeta: el uso es de las suscripciones de la máquina,
 no de un tablero.
 
 ## Lectura, caché y conservación
@@ -91,8 +94,7 @@ no de un tablero.
 - Un fallo no borra la última respuesta buena. Se conserva 24 h y cada dato se
   juzga con su propia fecha.
 - El navegador vuelve a leer su marco cada 60 s con la pestaña visible. Si no lo
-  logra en 3 minutos, quita el rojo del indicador («Uso: sin lectura») y avisa en
-  la página: sin servidor nadie comprueba si la evidencia venció. Un 5xx o un
+  logra en 3 minutos, avisa en la página: sin servidor nadie comprueba si la evidencia venció. Un 5xx o un
   429 conserva lo que hay en pantalla; un 403 o el fin de la sesión lo retira.
 - «Actualizar» repite esa misma lectura, con la misma caché. No sondea a un
   proveedor ni reinicia una ventana.
@@ -113,8 +115,7 @@ El titular de cada suscripción es el primero que se cumple:
 5. **Disponible**.
 
 Una ventana agotada que no detiene la cuenta ni nombra un modelo sale «Agotada»
-en su fila, sin agotar nada más: nadie confirmó qué limita. Un límite de un solo modelo se nombra aparte y no agota la cuenta ni enciende el
-indicador. Un dato desconocido es una caja con texto: nunca 0, un porcentaje ni
+en su fila, sin agotar nada más: nadie confirmó qué limita. Un límite de un solo modelo se nombra aparte y no agota la cuenta. Un dato desconocido es una caja con texto: nunca 0, un porcentaje ni
 una barra vacía. Saldo, moneda y actividad local salen como «No disponible»: la
 fuente no los da y Fizzy no los calcula. Las horas usan la zona del navegador y
 la nombran.
@@ -126,8 +127,7 @@ proveedor tiene más de una, o cuando no es `default`.
 ## Activación
 
 Nada que configurar si el mapa de trabajo ya funciona. Mientras el Dédalo
-instalado no tenga `/quota`, la respuesta es 404: el indicador dice «Uso: sin
-lectura» y la página da el motivo.
+instalado no tenga `/quota`, la respuesta es 404 y la página da el motivo.
 
 Para verla en desarrollo, `SUBSCRIPTION_USAGE_SOURCE_FILE` lee una respuesta de
 un archivo JSON. Producción lo ignora.
@@ -135,4 +135,5 @@ un archivo JSON. Producción lo ignora.
 Archivos: `app/models/subscription_usage*`, `app/models/concerns/dedalo_source.rb`
 (HTTP acotado, compartido con el mapa), `app/views/subscription_usages/`,
 `app/helpers/subscription_usages_helper.rb`, `subscription-usage.css` y
-`usage_refresh_controller.js`. Pruebas: `docs/test-audits/fizzy-custom-4109.md`.
+`usage_refresh_controller.js`. Pruebas: `docs/test-audits/fizzy-custom-4109.md` y
+`docs/test-audits/fizzy-custom-4194.md`.

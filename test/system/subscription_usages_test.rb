@@ -14,12 +14,14 @@ class SubscriptionUsagesSystemTest < ApplicationSystemTestCase
 
   teardown { ENV.delete("SUBSCRIPTION_USAGE_SOURCE_FILE") }
 
-  test "the indicator names the exhausted account and leads to the overview and its detail by keyboard" do
+  test "the menu, and not the main screen, leads to the overview and its detail" do
     visit root_url
 
-    indicator = find(".usage-indicator--exhausted", text: "Agotada: Claude · segunda")
-    assert_no_text "Uso: sin lectura"
-    indicator.send_keys(:enter)
+    assert_selector ".nav__trigger"
+    assert_no_selector "header a[href*=subscription_usages]"
+    find(".nav__trigger").click
+    assert_selector "turbo-frame#my_menu[complete]:not([busy])"
+    within(".nav__menu") { click_link "Uso por suscripción" }
 
     assert_selector "h1", text: "Uso por suscripción"
     assert_selector ".usage-card", count: 4
@@ -31,10 +33,9 @@ class SubscriptionUsagesSystemTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Uso por suscripción"
   end
 
-  test "Actualizar reads the page again in place, and the indicator survives the visit" do
+  test "Actualizar reads the page again in place" do
     visit subscription_usages_url
     assert_selector ".usage-card--exhausted", count: 1
-    assert_selector ".usage-indicator--exhausted"
 
     serve_usage usage_answer(usage_subscription(windows: [ usage_window(remaining: 55) ]))
     find_link("Actualizar").send_keys(:enter)
@@ -45,10 +46,10 @@ class SubscriptionUsagesSystemTest < ApplicationSystemTestCase
     assert_current_path subscription_usages_path
   end
 
-  test "evidence that cannot be read again for minutes stops being red" do
+  test "a page that cannot be read again for minutes says so" do
     visit subscription_usages_url
-    assert_selector ".usage-indicator--exhausted"
-    assert_selector "turbo-frame[id^=usage_indicator][complete]:not([busy])", visible: :all
+    assert_selector ".usage-card", count: 4
+    assert_no_text "Esta página no se ha podido actualizar en los últimos minutos."
 
     execute_script <<~JS
       window.fetch = () => Promise.reject(new TypeError("offline"))
@@ -56,8 +57,6 @@ class SubscriptionUsagesSystemTest < ApplicationSystemTestCase
       document.dispatchEvent(new Event("visibilitychange"))
     JS
 
-    assert_text "Uso: sin lectura"
-    assert_no_selector ".usage-indicator--exhausted"
     assert_text "Esta página no se ha podido actualizar en los últimos minutos."
   end
 
@@ -77,14 +76,13 @@ class SubscriptionUsagesSystemTest < ApplicationSystemTestCase
     assert_no_text "Error 500"
   end
 
-  test "on a phone nothing overflows and the indicator stays in sight" do
+  test "on a phone nothing overflows" do
     window = page.current_window
     original_size = window.size
     window.resize_to(390, 844)
 
     [ subscription_usages_url, subscription_usage_url("claude-segunda") ].each do |url|
       visit url
-      assert_selector ".usage-indicator--exhausted", text: "Agotada: Claude · segunda"
       assert_selector ".usage-notice, .usage-card, .usage-panel"
       assert evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), url
     end

@@ -21,10 +21,6 @@ class SubscriptionUsage::Report
     subscriptions.find { |subscription| subscription.id == id } || (unread(id) unless available?) || raise(ActiveRecord::RecordNotFound)
   end
 
-  def exhausted
-    subscriptions.select(&:exhausted?)
-  end
-
   def available?
     @result.snapshot.present?
   end

@@ -4,7 +4,7 @@ require "test_helper"
 class SubscriptionUsagesControllerTest < ActionDispatch::IntegrationTest
   include SubscriptionUsageTestHelper
 
-  PATHS = [ [ :subscription_usages_path ], [ :subscription_usage_path, "claude-default" ], [ :subscription_usages_indicator_path ] ].freeze
+  PATHS = [ [ :subscription_usages_path ], [ :subscription_usage_path, "claude-default" ] ].freeze
 
   setup do
     travel_to Time.utc(2026, 12, 29, 22, 27)
@@ -23,8 +23,6 @@ class SubscriptionUsagesControllerTest < ActionDispatch::IntegrationTest
     end
     get my_menu_path
     assert_select ".nav__hotkeys a[href=?]", subscription_usages_path, text: /Uso por suscripción/
-    get root_path
-    assert_select "header turbo-frame[id^=usage_indicator][src=?]", subscription_usages_indicator_path, 1
   end
 
   test "a member is refused by the server on every route and sees no way in" do
@@ -38,8 +36,17 @@ class SubscriptionUsagesControllerTest < ActionDispatch::IntegrationTest
     end
     get my_menu_path
     assert_select "a[href=?]", subscription_usages_path, 0
+  end
+
+  test "the main screen has no way to the panel beside the boards, only the menu has" do
+    sign_in_as :kevin
+
     get root_path
-    assert_select "turbo-frame[id^=usage_indicator]", 0
+
+    assert_response :success
+    assert_select "[data-testid=header-board-links]", 1
+    assert_select ".nav__menu a[href=?]", subscription_usages_path, 1
+    assert_select "[href*=subscription_usages], [src*=subscription_usages]", 1
   end
 
   test "a menu kept by the browser follows a change of role" do
@@ -234,41 +241,12 @@ class SubscriptionUsagesControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(%r{persona@example|/home/persona}, response.body)
   end
 
-  test "the indicator names only the exhausted accounts" do
-    indicator = show_indicator usage_subscription(limits: [ usage_limit(model: "fable") ], windows: [ usage_window(remaining: 5) ]), usage_subscription("codex", status: "error", error: "timeout")
-    assert_equal "Uso", indicator.text.squish
-    assert_equal "Uso por suscripción: sin agotamientos confirmados", indicator["aria-label"]
-    assert_select ".usage-indicator--exhausted", 0
-
-    spent = { windows: [ usage_window(remaining: 0, exhausted: true) ] }
-    indicator = show_indicator usage_subscription(**spent), usage_subscription(account: "segunda", **spent), usage_subscription("codex", **spent)
-    assert_equal "Agotadas: Claude · principal, Claude · segunda y 1 más", indicator.text.squish
-    assert_equal "Uso por suscripción. Agotadas: Claude · principal, Claude · segunda, Codex.", indicator["aria-label"]
-  end
-
-  test "a source that cannot be read is not an exhaustion in the indicator" do
-    serve_usage "{"
-    sign_in_as :kevin
-
-    get subscription_usages_indicator_path
-
-    assert_select ".usage-indicator--exhausted", 0
-    assert_select ".usage-indicator:not(.usage-when-outdated)", text: "Uso: sin lectura", count: 1
-  end
-
   private
     def show_index(*subscriptions)
       serve_usage usage_answer(*subscriptions)
       sign_in_as :kevin
       get subscription_usages_path
       assert_response :success
-    end
-
-    def show_indicator(*subscriptions)
-      serve_usage usage_answer(*subscriptions)
-      sign_in_as :kevin
-      get subscription_usages_indicator_path
-      css_select("a.usage-until-outdated").sole
     end
 
     def card(name)

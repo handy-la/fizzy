@@ -690,8 +690,8 @@ Evidencia: `docs/test-audits/handy-2957.md`.
 
 ## Uso por suscripción
 
-`/{cuenta}/subscription_usages` y su indicador muestran la cuota que Dédalo ya
-midió; sólo para dueños y administradores. Fizzy no mide, no sondea y no guarda
+`/{cuenta}/subscription_usages` muestra la cuota que Dédalo ya midió; sólo para
+dueños y administradores, y sólo desde el menú principal. Fizzy no mide, no sondea y no guarda
 el dato en su base. El rojo es sólo para un límite confirmado vigente: un error,
 un dato vencido, UNKNOWN o estar bajo la reserva nunca son rojos, y un fallo de
 lectura no borra un límite vigente. Un dato desconocido nunca es 0. El marco de
